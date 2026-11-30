@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 import contactHandler, { __resetRateLimitMap } from '../api/contact.js';
 import healthzHandler from '../api/healthz.js';
+import { renderPage } from '../build/render-language.js';
+import { buildJsonLd } from '../build/json-ld.js';
+import { META, translations } from '../src/data/i18n.js';
+import { PROJECTS } from '../src/data/projects.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -434,4 +438,300 @@ test('11. [SEC-012] Serverul api/*.js nu foloseste Math.random() iar filtrele UR
     assert.ok(!safeRelativePattern.test('//evil.example.com'));
     assert.ok(!safeRelativePattern.test('/\\evil.example.com'));
     assert.ok(!safeRelativePattern.test('javascript:alert(1)'));
+});
+
+/**
+ * Trimite o cerere validă către handler cu fetch-ul Resend simulat și întoarce corpurile trimise către Resend.
+ * @param {{ ip: string, email: string, name: string, message: string }} input
+ * @returns {Promise<{ status: number, sent: Array<{ to: string[], html: string }> }>}
+ */
+async function submitContact({ ip, email, name, message }) {
+    const originalFetch = globalThis.fetch;
+    /** @type {Array<{ to: string[], html: string }>} */
+    const sent = [];
+    globalThis.fetch = async (_url, init) => {
+        const parsed = JSON.parse(String(init?.body ?? '{}'));
+        sent.push({ to: parsed.to, html: parsed.html });
+        return new Response(JSON.stringify({ id: 'email_test_id' }), { status: 200 });
+    };
+    try {
+        const res = createMockRes();
+        await contactHandler(
+            {
+                method: 'POST',
+                headers: { 'x-vercel-forwarded-for': ip, origin: 'https://www.tiberiumilitaru.ro' },
+                body: { name, email, service: 'mvp_saas_web', message, _formDuration: 2500, _gotcha: '' }
+            },
+            res
+        );
+        return { status: res.statusCode, sent };
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+}
+
+test('12. [SEC-013] Auto-raspunsul ajunge o singura data pe ora la aceeasi adresa si nu repeta numele introdus', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.ADMIN_NOTIFICATION_EMAIL = 'admin@exemplu.ro';
+
+    const first = await submitContact({
+        ip: '198.51.100.10',
+        email: 'tinta@exemplu.ro',
+        name: 'Oferta Speciala Click Aici',
+        message: 'Primul mesaj valid pentru testarea auto-raspunsului.'
+    });
+    assert.equal(first.status, 200);
+    const firstReplies = first.sent.filter((mail) => mail.to.includes('tinta@exemplu.ro'));
+    assert.equal(firstReplies.length, 1, 'primul mesaj primeste auto-raspuns');
+    assert.ok(!firstReplies[0]?.html.includes('Oferta Speciala'), 'auto-raspunsul nu repeta numele introdus de vizitator');
+
+    const second = await submitContact({
+        ip: '198.51.100.11',
+        email: 'tinta@exemplu.ro',
+        name: 'Alt Nume Valid',
+        message: 'Al doilea mesaj valid pentru aceeasi adresa, de pe alt IP.'
+    });
+    assert.equal(second.status, 200, 'mesajul catre administrator este acceptat');
+    assert.ok(second.sent.some((mail) => mail.to.includes('admin@exemplu.ro')), 'administratorul primeste mesajul');
+    assert.equal(
+        second.sent.filter((mail) => mail.to.includes('tinta@exemplu.ro')).length,
+        0,
+        'al doilea auto-raspuns pentru aceeasi adresa este omis'
+    );
+});
+
+test('13. [LOGIC-002] Un "<" izolat nu trunchiaza mesajul, etichetele HTML sunt eliminate, iar randurile noi se pastreaza', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.ADMIN_NOTIFICATION_EMAIL = 'admin@exemplu.ro';
+
+    const result = await submitContact({
+        ip: '198.51.100.20',
+        email: 'client2@exemplu.ro',
+        name: 'Client Test',
+        message: 'Bugetul este x < 5000 lei si y > 2 luni.\nRand doi cu <b>text</b> si <script>alert(1)</script> la final.'
+    });
+    assert.equal(result.status, 200);
+    const adminMail = result.sent.find((mail) => mail.to.includes('admin@exemplu.ro'));
+    assert.ok(adminMail, 'emailul administratorului a fost trimis');
+    assert.ok(adminMail.html.includes('x &lt; 5000 lei si y &gt; 2 luni.'), 'textul de dupa "<" este pastrat si escapat');
+    assert.ok(adminMail.html.includes('Rand doi cu text si alert(1) la final.'), 'etichetele HTML sunt eliminate');
+    assert.ok(/luni\.\nRand doi/.test(adminMail.html), 'randul nou este pastrat');
+    assert.ok(!adminMail.html.includes('<script>'), 'nu ramane nicio eticheta script');
+});
+
+test('14. [CONTENT-001] Proiectele au o singură sursă: cardurile, modalul, terminalul și universul 3D o folosesc', () => {
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    const script = fs.readFileSync(path.join(ROOT_DIR, 'src/script.js'), 'utf8');
+    const swarm = fs.readFileSync(path.join(ROOT_DIR, 'src/swarm/SwarmEngine.js'), 'utf8');
+
+    // index.html nu mai conține carduri scrise de mână, doar marcajele de build.
+    assert.ok(indexHtml.includes('<!-- @@PROJECT_CARDS@@ -->'));
+    assert.ok(!/class="project-card"/.test(indexHtml), 'cardurile se generează din src/data/projects.js');
+    assert.ok(indexHtml.includes('(@@PROJECT_COUNT@@)'));
+
+    // Consumatorii importă sursa unică și nu mai au date proprii.
+    assert.match(script, /import \{ PROJECTS \} from '\.\/data\/projects\.js'/);
+    assert.match(swarm, /import \{ PROJECTS \} from '\.\.\/data\/projects\.js'/);
+    assert.ok(!/\n    proj\d: \{\n      title:/.test(swarm), 'SwarmEngine.js nu conține studii de caz proprii');
+    assert.ok(!/projectData = \{\s*proj/.test(script), 'script.js nu conține date proprii de proiect');
+
+    // Cardurile randate corespund 1-la-1 cu sursa, în ordinea ei.
+    const rendered = renderPage(indexHtml, 'ro');
+    const cardKeys = [...rendered.matchAll(/class="project-card" data-project="(proj\d)"/g)].map((m) => m[1]);
+    assert.deepEqual(cardKeys, PROJECTS.map((project) => project.key));
+    assert.ok(rendered.includes(`<span class="filter-count">(${PROJECTS.length})</span>`), 'contorul filtrului urmează numărul de proiecte');
+
+    // Date complete în ambele limbi, fără afirmații invalidate la audit.
+    for (const project of PROJECTS) {
+        for (const lang of /** @type {const} */ (['ro', 'en'])) {
+            const copy = project[lang];
+            for (const field of ['tag', 'title', 'summary', 'nodeDesc', 'desc', 'badge', 'challenge', 'architecture', 'detailsAria']) {
+                assert.ok(typeof copy[field] === 'string' && copy[field].length > 5, `${project.key}.${lang}.${field} lipsește`);
+            }
+            assert.equal(copy.tags.length, 4, `${project.key}.${lang} are 4 etichete`);
+            assert.ok(copy.results.length >= 3 && copy.stack.length >= 3, `${project.key}.${lang} are rezultate și stack`);
+            const all = JSON.stringify(copy);
+            assert.ok(!/Chat Live|Live Chat|live chat|decoupled MVC|React storefront|WebSockets/.test(all), `${project.key}.${lang}: fără chat live la florărie`);
+            assert.ok(!/Next\.js 15/.test(all), `${project.key}.${lang}: Viziune Urbană rulează pe Next.js 16`);
+        }
+        assert.ok(project.links.private || project.links.live || project.links.github, `${project.key} are cel puțin un link sau este privat`);
+    }
+    assert.ok(!JSON.stringify(PROJECTS).includes('github.com/tiberiumilitaru89/instalbloc'), 'repo-ul instalbloc este privat (404 pentru public)');
+
+    // Cheile proiectelor ajung în dicționar pentru ambele limbi.
+    for (const project of PROJECTS) {
+        for (const lang of /** @type {const} */ (['ro', 'en'])) {
+            assert.equal(translations[lang][`${project.key}_title`], project[lang].title);
+            assert.equal(translations[lang][`${project.key}_tag_0`], project[lang].tags[0]);
+        }
+    }
+});
+
+test('15. [CONTENT-002] Faptele-cheie ale fiecărui proiect există în sursa unică, în ambele limbi', () => {
+    const mustShare = {
+        proj1: ['Puppeteer', 'Stripe', 'Firestore', 'Node.js 22'],
+        proj2: ['Astro 7', 'Supabase', 'EuPlătesc', 'AES-256-GCM'],
+        proj3: ['Next.js 16', 'Cloudflare', 'Turso', 'Netopia'],
+        proj4: ['Next.js 16', 'Supabase', 'HMAC-SHA256', 'Formular 230'],
+        proj6: ['Astro 7', 'Supabase', 'AES-256-GCM', 'WebP']
+    };
+    for (const [key, facts] of Object.entries(mustShare)) {
+        const project = PROJECTS.find((entry) => entry.key === key);
+        assert.ok(project, `${key} lipsește`);
+        for (const fact of facts) {
+            const text = (copy) => `${copy.architecture} ${copy.stack.join(' ')}`;
+            assert.ok(text(project.ro).includes(fact), `${key}: "${fact}" lipsește din RO`);
+            // Formular 230 este denumirea românească a formularului fiscal; în EN apare ca „Form 230”.
+            const enFact = fact === 'Formular 230' ? 'Form 230' : fact;
+            assert.ok(text(project.en).includes(enFact), `${key}: "${enFact}" lipsește din EN`);
+        }
+    }
+});
+
+/**
+ * Citește dimensiunile unui JPEG din marcajul SOF.
+ * @param {Buffer} bytes
+ * @returns {{ width: number, height: number }}
+ */
+function jpegSize(bytes) {
+    assert.equal(bytes[0], 0xff);
+    assert.equal(bytes[1], 0xd8);
+    let offset = 2;
+    while (offset < bytes.length) {
+        assert.equal(bytes[offset], 0xff, 'marcaj JPEG valid');
+        const marker = bytes[offset + 1];
+        const length = bytes.readUInt16BE(offset + 2);
+        if (marker !== undefined && marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+            return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
+        }
+        offset += 2 + length;
+    }
+    throw new Error('SOF lipsa');
+}
+
+test('16. [SEO-001] Imaginea de share este un JPEG 1200x630, iconitele PWA sunt PNG, iar JSON-LD e prezent în ambele limbi', () => {
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    const publicDir = path.join(ROOT_DIR, 'public');
+
+    const og = fs.readFileSync(path.join(publicDir, 'og-tiberiu-militaru.jpg'));
+    assert.deepEqual(jpegSize(og), { width: 1200, height: 630 });
+    assert.ok(og.length < 300_000, 'imaginea de share are sub 300 KB');
+    for (const lang of /** @type {const} */ (['ro', 'en'])) {
+        const html = renderPage(indexHtml, lang);
+        assert.ok(html.includes('og:image" content="https://www.tiberiumilitaru.ro/og-tiberiu-militaru.jpg"'));
+        assert.ok(html.includes('twitter:image" content="https://www.tiberiumilitaru.ro/og-tiberiu-militaru.jpg"'));
+        for (const needle of ['og:image:width" content="1200"', 'og:image:height" content="630"', 'og:image:alt"']) {
+            assert.ok(html.includes(needle), `lipseste ${needle}`);
+        }
+        const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+        assert.ok(ld, `JSON-LD lipsește (${lang})`);
+        const graph = JSON.parse(ld)['@graph'];
+        const types = graph.map((node) => node['@type']);
+        for (const type of ['WebSite', 'WebPage', 'Person', 'ProfessionalService']) assert.ok(types.includes(type), `${type} lipsește (${lang})`);
+        const person = graph.find((node) => node['@type'] === 'Person');
+        assert.equal(person.description, buildJsonLd(lang)['@graph'].find((node) => node['@type'] === 'Person').description);
+    }
+    const enPerson = buildJsonLd('en')['@graph'].find((node) => node['@type'] === 'Person');
+    assert.match(enPerson.description, /IT consultant specialised/, 'JSON-LD EN este în engleză');
+
+    const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8'));
+    const pngIcons = manifest.icons.filter((icon) => icon.type === 'image/png');
+    assert.ok(pngIcons.some((icon) => icon.sizes === '192x192'));
+    assert.ok(pngIcons.some((icon) => icon.sizes === '512x512' && icon.purpose === 'any'));
+    assert.ok(pngIcons.some((icon) => icon.purpose === 'maskable'));
+    for (const icon of pngIcons) {
+        const bytes = fs.readFileSync(path.join(publicDir, icon.src));
+        assert.ok(bytes.subarray(0, 8).equals(pngSignature), `${icon.src} este PNG`);
+        assert.equal(bytes.readUInt32BE(16), Number(icon.sizes.split('x')[0]), `${icon.src} are dimensiunea declarata`);
+    }
+    assert.match(indexHtml, /rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
+    const apple = fs.readFileSync(path.join(publicDir, 'apple-touch-icon.png'));
+    assert.ok(apple.subarray(0, 8).equals(pngSignature));
+    assert.equal(apple.readUInt32BE(16), 180);
+});
+
+/**
+ * Nodurile de text vizibile ale unei pagini HTML.
+ * @param {string} html
+ * @returns {string[]}
+ */
+function visibleText(html) {
+    return html
+        .replace(/<script[\s\S]*?<\/script>/g, '')
+        .replace(/<style[\s\S]*?<\/style>/g, '')
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<[^>]+>/g, '\n')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+}
+
+test('17. [I18N-001] Pagina /en este HTML real în engleză, cu canonical, hreflang și fără text românesc rămas', () => {
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    const ro = renderPage(indexHtml, 'ro');
+    const en = renderPage(ro, 'en'); // exact ca în build: pagina EN pornește de la HTML-ul deja randat în RO
+
+    assert.match(ro, /<html lang="ro"/);
+    assert.match(en, /<html lang="en"/);
+    assert.ok(ro.includes('<link rel="canonical" href="https://www.tiberiumilitaru.ro/">'));
+    assert.ok(en.includes('<link rel="canonical" href="https://www.tiberiumilitaru.ro/en">'));
+    for (const html of [ro, en]) {
+        assert.ok(html.includes('<link rel="alternate" hreflang="ro" href="https://www.tiberiumilitaru.ro/">'));
+        assert.ok(html.includes('<link rel="alternate" hreflang="en" href="https://www.tiberiumilitaru.ro/en">'));
+        assert.ok(html.includes('<link rel="alternate" hreflang="x-default" href="https://www.tiberiumilitaru.ro/">'));
+    }
+    assert.ok(en.includes('property="og:locale" content="en_US"'));
+    assert.ok(en.includes('property="og:url" content="https://www.tiberiumilitaru.ro/en"'));
+    assert.ok(ro.includes('property="og:locale" content="ro_RO"'));
+
+    for (const lang of /** @type {const} */ (['ro', 'en'])) {
+        assert.ok(META[lang].title.length <= 65, `titlu ${lang} prea lung`);
+        assert.ok(META[lang].description.length <= 160, `descriere ${lang} prea lungă`);
+    }
+    assert.match(en, /<meta name="description" content="Militaru Tiberiu Nicolae, IT consultant in Ploiești and remote/);
+
+    // Fiecare cheie data-i18n din pagină există în ambele dicționare.
+    const keys = new Set([...indexHtml.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]));
+    for (const project of PROJECTS) {
+        for (const match of renderPage(indexHtml, 'ro').matchAll(new RegExp(`data-i18n="(${project.key}_[^"]+)"`, 'g'))) keys.add(match[1]);
+    }
+    for (const key of keys) {
+        assert.ok(Object.hasOwn(translations.ro, key), `cheia ${key} lipsește din RO`);
+        assert.ok(Object.hasOwn(translations.en, key), `cheia ${key} lipsește din EN`);
+        assert.notEqual(translations.en[key], '', `cheia ${key} e goală în EN`);
+    }
+
+    // Nu rămâne text românesc (cu diacritice) în afara numelor proprii.
+    const properNames = ['Ploiești', 'București', 'Viziune Urbană', 'Școala de Flori', 'Elie Radu', 'Feroviar', 'Experților', 'Bioterra', 'Comută limba'];
+    const leftovers = visibleText(en).filter((line) => /[ăâîșțĂÂÎȘȚ]/.test(line) && !properNames.some((name) => line.includes(name)));
+    assert.deepEqual(leftovers, [], 'text românesc rămas pe pagina engleză');
+    const attributeLeftovers = [...en.matchAll(/\b(aria-label|title|alt|placeholder)="([^"]*[ăâîșțĂÂÎȘȚ][^"]*)"/g)]
+        .map((m) => m[2])
+        .filter((value) => !properNames.some((name) => value.includes(name)));
+    assert.deepEqual(attributeLeftovers, [], 'atribute românești rămase pe pagina engleză');
+
+    // Cardurile sunt traduse, iar paginile sunt diferite.
+    for (const project of PROJECTS) assert.ok(en.includes(project.en.title.replace(/&/g, '&amp;')) || en.includes(project.en.title), `titlul EN al ${project.key} lipsește`);
+    assert.ok(!en.includes('Detalii Proiect'), 'butoanele cardurilor sunt în engleză');
+    assert.match(en, /<span id="langCurrentText">EN<\/span>/);
+});
+
+test('18. [I18N-002] sitemap-ul listează ambele limbi cu alternate reciproce, la adrese canonice fără slash final', () => {
+    const sitemap = fs.readFileSync(path.join(ROOT_DIR, 'public/sitemap.xml'), 'utf8');
+    assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'));
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    assert.deepEqual(locs, ['https://www.tiberiumilitaru.ro/', 'https://www.tiberiumilitaru.ro/en']);
+    assert.equal([...sitemap.matchAll(/hreflang="en" href="https:\/\/www\.tiberiumilitaru\.ro\/en"/g)].length, 2);
+    assert.equal([...sitemap.matchAll(/hreflang="ro" href="https:\/\/www\.tiberiumilitaru\.ro\/"/g)].length, 2);
+    assert.ok(!/#/.test(sitemap.replace(/<!--[\s\S]*?-->/g, '')), 'sitemap fără #hash');
+    const lastmods = [...sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map((m) => m[1]);
+    assert.equal(lastmods.length, 2);
+    for (const date of lastmods) assert.ok(!Number.isNaN(Date.parse(date)));
+
+    const vercel = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'));
+    assert.equal(vercel.cleanUrls, true, 'cleanUrls servește en.html la /en');
+    assert.equal(vercel.trailingSlash, false, 'canonical /en fără slash final');
 });

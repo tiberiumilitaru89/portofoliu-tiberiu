@@ -9,6 +9,7 @@
  */
 
 import './swarm-engine.css';
+import { PROJECTS } from '../data/projects.js';
 
 /* ==========================================================================
    1. SINGLE SOURCE OF TRUTH (SSOT): BILINGUAL DATA & DISTANT GALAXIES
@@ -56,6 +57,41 @@ const UI_TEXT = {
 };
 
 // Cele 5 Galaxii Spirale Îndepărtate ("Departe de tine" în spațiul cosmic profund)
+/**
+ * Nodurile clusterului „portofoliu” și studiile de caz sunt generate din sursa unică src/data/projects.js
+ * (aceeași sursă ca pentru cardurile 2D și modalul din script.js).
+ */
+function projectNodes(lang) {
+  return PROJECTS.map((project) => ({
+    label: project[lang].title,
+    kind: project.node.kind,
+    dx: project.node.dx,
+    dy: project.node.dy,
+    dz: project.node.dz,
+    matchKey: project.key,
+    projectKey: project.key,
+    category: project.category,
+    desc: project[lang].nodeDesc,
+    tags: project[lang].tags
+  }));
+}
+
+function caseStudies(lang) {
+  return Object.fromEntries(
+    PROJECTS.map((project) => [
+      project.key,
+      {
+        title: project[lang].title,
+        badge: project[lang].badge,
+        challenge: project[lang].challenge,
+        architecture: project[lang].architecture,
+        results: project[lang].results,
+        stack: project[lang].stack
+      }
+    ])
+  );
+}
+
 const DISTANT_GALAXIES = [
   {
     id: 'M31-ANDROMEDA',
@@ -483,137 +519,15 @@ const SWARM_CLUSTERS = [
     wordCount: 42,
     ro: {
       tab: 'portofoliu',
-      title: '04 PORTOFOLIU · PROIECTE ÎN PRODUCȚIE',
-      subtitle: 'cele 5 proiecte din site · click pe [↗ LIVE] / [↗ GITHUB] / [📋 STUDIU CAZ]',
-      nodes: [
-        {
-          label: 'Aplicație CRM & Gestiune Servicii (Instalbloc)',
-          kind: 'release',
-          dx: -6.8,
-          dy: 4.5,
-          dz: 2.4,
-          matchKey: 'proj3',
-          projectKey: 'proj3',
-          category: 'crm',
-          desc: 'Platformă online care conectează locatarii și asociațiile de proprietari cu instalatori și electricieni autorizați: sesizări rapide prin cod QR de la avizier, oferte transparente și garanție 12 luni.',
-          tags: ['Sesizări Rapide prin QR', 'Meșteri Autorizați', 'Garanție 12 Luni', 'Plată Online Sigură']
-        },
-        {
-          label: 'Platformă Civică & Audit Urban (Viziune Urbană Ploiești)',
-          kind: 'file',
-          dx: 6.8,
-          dy: 4.1,
-          dz: -2.0,
-          matchKey: 'proj4',
-          projectKey: 'proj4',
-          category: 'civic',
-          desc: 'Platformă civică pentru raportarea problemelor din cartiere și a stării blocurilor din Ploiești, cu trimitere rapidă de fotografii și urmărirea online a fiecărui dosar.',
-          tags: ['Urmărire Dosar Online', 'Sesizări cu Fotografii', 'Afișe pentru Avizier', 'Formular 230 Online']
-        },
-        {
-          label: 'CV Builder Pro & ATS Analyzer (SaaS)',
-          kind: 'spec',
-          dx: -6.4,
-          dy: -4.8,
-          dz: 3.6,
-          matchKey: 'proj1',
-          projectKey: 'proj1',
-          category: 'saas',
-          desc: 'Aplicație online care te ajută să îți construiești rapid un CV clar și modern, cu recomandări pe loc și descărcare instantă în format PDF.',
-          tags: ['Analiză CV în Timp Real', 'Șabloane Moderne', 'Descărcare Instantă PDF', 'Ușor de Folosit pe Mobil']
-        },
-        {
-          label: 'Magazin Online cu Chat Live (Florărie)',
-          kind: 'claim',
-          dx: 6.4,
-          dy: -4.6,
-          dz: 1.5,
-          matchKey: 'proj2',
-          projectKey: 'proj2',
-          category: 'ecommerce',
-          desc: 'Magazin online modern pentru o florărie locală, cu catalog intuitiv, comandă rapidă de pe telefon și chat live pentru consilierea clienților în timp real.',
-          tags: ['Chat Live cu Clienții', 'Catalog de Produse', 'Comandă Rapidă pe Mobil', 'Cod Privat (Client)']
-        },
-        {
-          label: 'Portofoliu Tiberiu & Universal 3D Engine',
-          kind: 'owner',
-          dx: 0.0,
-          dy: 6.6,
-          dz: -3.0,
-          matchKey: 'proj5',
-          projectKey: 'proj5',
-          category: 'saas',
-          desc: 'Site-ul pe care te afli acum: încărcare instantanee pe orice dispozitiv, navigare clară și accesibilă, plus un mod vizual 3D interactiv pentru explorarea proiectelor.',
-          tags: ['Încărcare Instantanee', 'Explorare 3D Interactivă', 'Optimizat pentru Mobil', 'Bilingv (RO / EN)']
-        }
-      ]
+      title: '04 PORTOFOLIU · PROIECTE & STUDII DE CAZ',
+      subtitle: 'cele 6 proiecte din site · click pe [↗ LIVE] / [↗ GITHUB] / [📋 STUDIU CAZ]',
+      nodes: projectNodes('ro')
     },
     en: {
       tab: 'portfolio',
-      title: '04 PORTFOLIO · PRODUCTION PROJECTS',
-      subtitle: 'the 5 site projects · click [↗ LIVE] / [↗ GITHUB] / [📋 CASE STUDY]',
-      nodes: [
-        {
-          label: 'CRM & Service Management App (Instalbloc)',
-          kind: 'release',
-          dx: -6.8,
-          dy: 4.5,
-          dz: 2.4,
-          matchKey: 'proj3',
-          projectKey: 'proj3',
-          category: 'crm',
-          desc: 'Online platform connecting residents and homeowner associations with certified plumbers and electricians: quick QR issue reporting, transparent quotes, and a 12-month warranty.',
-          tags: ['Quick QR Reporting', 'Verified Contractors', '12-Month Warranty', 'Secure Online Payment']
-        },
-        {
-          label: 'Civic Platform & Urban Audit (Viziune Urbana Ploiesti)',
-          kind: 'file',
-          dx: 6.8,
-          dy: 4.1,
-          dz: -2.0,
-          matchKey: 'proj4',
-          projectKey: 'proj4',
-          category: 'civic',
-          desc: 'Civic platform for Ploiești residents to report neighborhood and building issues with photos and track the progress of each case online step by step.',
-          tags: ['Online Case Tracking', 'Photo Reports', 'Noticeboard Sheets', 'Online Form 230']
-        },
-        {
-          label: 'CV Builder Pro & ATS Analyzer (SaaS)',
-          kind: 'spec',
-          dx: -6.4,
-          dy: -4.8,
-          dz: 3.6,
-          matchKey: 'proj1',
-          projectKey: 'proj1',
-          category: 'saas',
-          desc: 'Easy-to-use online app for building a clean, modern resume with instant improvement tips and one-click PDF download on phone or desktop.',
-          tags: ['Live Resume Feedback', 'Modern Templates', 'Instant PDF Download', 'Mobile Friendly']
-        },
-        {
-          label: 'E-Commerce Store with Live Chat (Flower Shop)',
-          kind: 'claim',
-          dx: 6.4,
-          dy: -4.6,
-          dz: 1.5,
-          matchKey: 'proj2',
-          projectKey: 'proj2',
-          category: 'ecommerce',
-          desc: 'Modern online flower shop with an intuitive product catalog, fast mobile ordering, and live customer chat for personalized bouquet advice.',
-          tags: ['Live Customer Chat', 'Product Catalog', 'Fast Mobile Checkout', 'Private Client Code']
-        },
-        {
-          label: 'Tiberiu Portfolio & Universal 3D Engine',
-          kind: 'owner',
-          dx: 0.0,
-          dy: 6.6,
-          dz: -3.0,
-          matchKey: 'proj5',
-          projectKey: 'proj5',
-          category: 'saas',
-          desc: 'The website you are browsing right now: instant loading on any device, clean accessible navigation, and an interactive 3D visual mode.',
-          tags: ['Instant Loading', 'Interactive 3D Mode', 'Mobile Optimized', 'Bilingual (RO / EN)']
-        }
-      ]
+      title: '04 PORTFOLIO · PROJECTS & CASE STUDIES',
+      subtitle: 'the 6 site projects · click [↗ LIVE] / [↗ GITHUB] / [📋 CASE STUDY]',
+      nodes: projectNodes('en')
     }
   },
   {
@@ -1021,165 +935,18 @@ const GATEKEEPER_CODE_LINES = [
 ];
 
 const CASE_STUDIES_DATA = {
-  ro: {
-    proj3: {
-      title: 'InstalBloc — Platformă Enterprise Administrare Asociații & Marketplace Tehnic',
-      badge: 'SaaS / PropTech & Marketplace (2026)',
-      challenge:
-        'Asociațiile de proprietari și clienții independenți se confruntau cu timpi mari de răspuns la avarii tehnice, lipsă de meșteri autorizați pe județe/domenii și absența unui sistem centralizat de evidență financiară, abonamente și raportare executivă.',
-      architecture:
-        'Arhitectură Cloud Zero-Defect: Next.js 16 Edge SSR pe Cloudflare Workers cu OpenNext, suport PWA nativ pentru operare mobilă și offline, stocare Cloudflare R2 (zero cost egress) cu compresie automată WebP pe client, persistență distribuită pe Turso Cloud (LibSQL) cu Drizzle ORM și tabelă audit_logs, telemetrie dublă GA4 & Clarity cu Nonce criptografic CSP și mascare GDPR PII, raport executiv săptămânal automatizat prin Google Analytics Data API (Service Account JWT nativ pe Edge), plăți securizate Netopia XML criptat AES-256/RSA cu webhook IPN (node:crypto), autentificare prin sesiuni HMAC-SHA256 (timingSafeEqual) și OTP CSPRNG, FSM determinist în 4 etape cu fereastră de 6h exclusivă locatar pe QR, garanție legală 12 luni, dispecerat cron orar Cloudflare pentru SLA 96h și recepție tacită la 72h, regulă de plafonare la 3 modificări de ofertă cu protecție anti-spoofing și Dispecerat General Super-Admin.',
-      results: [
-        'Telemetrie dublă GA4 & Microsoft Clarity cu CSP Nonce per-request și protecție GDPR (anonimizare IP & mascare formulare)',
-        'Digest executiv săptămânal automatizat cu extragere date audiență direct din Google Analytics Data API prin JWT nativ pe Edge',
-        'Tabelă dedicată audit_logs în Turso DB pentru jurnalizarea atomară a tuturor evenimentelor și mutațiilor critice',
-        'Daemon orar autonom pe Cloudflare Edge (0 * * * *) pentru recepție tacită la 72h și monitorizare SLA critic la 96h',
-        'Garanție de conformitate legală pe 12 luni și Proces-Verbal de Recepție generabil digital pentru fiecare lucrare finalizată',
-        'Fereastră exclusivă de 6 ore acordată locatarilor pe sesizările QR înainte de posibilitatea intervenției administratorului',
-        'Suport PWA nativ complet cu service worker offline, iconițe adaptive și instalare directă pe mobile/desktop',
-        'Dispecerat General Super-Admin cu telemetrie dinamică a veniturilor și hartă deficite meșteri pe 41 de județe'
-      ],
-      stack: ['Next.js 16 (Edge SSR)', 'PWA Nativ', 'Cloudflare Workers & R2', 'Turso Cloud (LibSQL)', 'GA4 & Clarity', 'GA4 Data API', 'Audit Logs', 'Drizzle ORM', 'TypeScript (Zero-Any)', 'Netopia IPN (AES-256)', 'HMAC-SHA256 Auth', 'RFC-4180 CSV BOM', 'Resend Email']
-    },
-    proj4: {
-      title: 'Viziune Urbană Ploiești — Platformă CivicTech',
-      badge: 'CivicTech / Smart City (2026)',
-      challenge:
-        'Cetățenii nu aveau un canal vizual și centralizat prin care să urmărească proiectele de infrastructură ale orașului sau să raporteze punctual problemele din cartiere.',
-      architecture:
-        'Portal interactiv de transparență decizională și consultare publică, structurat pe piloni de dezvoltare urbană, raportare geo-localizată a sesizărilor și afișare clară a bugetelor și stadiilor de execuție.',
-      results: [
-        'Scor 100/100 Google Lighthouse la Performanță și Accesibilitate',
-        'Arhitectură scalabilă pregătită pentru trafic civic ridicat fără latență',
-        'Design modern, instituțional și accesibil de pe orice dispozitiv'
-      ],
-      stack: ['Semantic HTML5', 'Modern CSS Grid', 'Vanilla JS', 'Web Accessibility (WCAG)', 'SEO']
-    },
-    proj1: {
-      title: 'CV Builder Pro — Generator CV compatibil ATS',
-      badge: 'HR Tech / Web App (2026)',
-      challenge:
-        'Peste 70% dintre CV-urile clasice sunt respinse automat de sistemele ATS (Applicant Tracking Systems) din cauza formatării complexe sau a lipsei structurii semantice.',
-      architecture:
-        'Single-Page Application cu randare în timp real (Live Preview), validare automată a câmpurilor, persistență locală securizată și motor de export PDF vectorial care păstrează textul 100% selectabil și lizibil pentru roboții de recrutare.',
-      results: [
-        'Compatibilitate 100% cu filtrele ATS corporatiste',
-        'Generare instantanee a PDF-ului direct în browser (fără latență de server)',
-        'Peste 15 secțiuni personalizabile în timp real'
-      ],
-      stack: ['JavaScript ES6+', 'HTML2PDF / Print Engine', 'LocalStorage State', 'Firebase Hosting']
-    },
-    proj2: {
-      title: 'Florărie E-Commerce — Magazin Online & Gestiune',
-      badge: 'E-Commerce / Retail (Proiect Privat NDA)',
-      challenge:
-        'Gestionarea comenzilor telefonice în perioadele de vârf (1–8 Martie, Valentine’s Day) ducea la blocaje operaționale și desincronizări ale stocului de flori proaspete.',
-      architecture:
-        'Platformă completă de comerț electronic cu coș de cumpărături dinamic, selector de intervale de livrare prin curier propriu, mesaj personalizat pe felicitare și panou intern de gestiune a comenzilor.',
-      results: [
-        'Creșterea valorii medii a coșului (AOV) prin upsell automat la checkout',
-        'Eliminarea suprapunerilor de comenzi în zilele cu volum critic',
-        'Notă: Codul sursă și instanța live sunt private conform clauzei de confidențialitate (NDA)'
-      ],
-      stack: ['E-Commerce UI', 'Cart State Machine', 'Order Checkout Flow', 'Responsive Mobile']
-    },
-    proj5: {
-      title: 'Portofoliu Arhitectural & 3D Swarm Engine',
-      badge: 'Zero-Trust Web & WebGL (2026)',
-      challenge:
-        'Construirea unei platforme personale care să demonstreze simultan rigoare inginerească de nivel enterprise (Zero-Trust DOM, Strict CSP) și capabilități grafice avansate (WebGL 3D) fără librării grele.',
-      architecture:
-        'Arhitectură hibridă cu 0 dependențe de runtime: site ultrarapid (Scor 100 PageSpeed) cuplat cu un motor WebGL custom (TiberiuSwarmEngine) care transformă întregul DOM într-o constelație 3D interactivă cu sintetizator audio WebAudio.',
-      results: [
-        '0 vulnerabilități XSS (fără innerHTML, fără inline styles, CSP strict)',
-        'Motor 3D cu 60.000+ particule rulat nativ în GPU prin GLSL Shaders',
-        'Pipeline CI/CD determinist validat prin Gatekeeper (ESLint + Vite Build)'
-      ],
-      stack: ['Vanilla Vite', 'Custom WebGL / GLSL', 'WebAudio Synth', 'Strict CSP', 'Node.js API']
-    }
-  },
-  en: {
-    proj3: {
-      title: 'InstalBloc — Enterprise HOA Management & Technical Marketplace',
-      badge: 'SaaS / PropTech & Marketplace (2026)',
-      challenge:
-        'Homeowners associations and independent clients suffered from delayed responses to technical emergencies, lack of verified contractors by county and trade domain, and absence of a unified executive dashboard with financial telemetry, subscriptions, and automated reporting.',
-      architecture:
-        'Zero-Defect Cloud Architecture: Next.js 16 Edge SSR on Cloudflare Workers via OpenNext, native PWA capabilities for offline & mobile operation, zero-egress media storage on Cloudflare R2 with client-side WebP canvas compression, distributed persistence on Turso Cloud (LibSQL) via Drizzle ORM and dedicated audit_logs table, dual telemetry via GA4 & Microsoft Clarity with CSP Nonce and GDPR PII masking, automated weekly executive digest via Google Analytics Data API (Edge JWT), Netopia XML payment engine with AES-256/RSA encryption and IPN webhook (node:crypto), secure HMAC-SHA256 sessions (timingSafeEqual) and CSPRNG OTP generation, deterministic 4-stage FSM with 6h resident decision window on QR incidents, 12-month legal guarantee certificate, Cloudflare worker hourly cron dispatcher for 96h SLA and 72h tacit acceptance, anti-spoofing offer revisions cap (max 3), RFC-4180 CSV exports with UTF-8 BOM, and Super-Admin Command Center with dynamic telemetry.',
-      results: [
-        'Dual GA4 & Microsoft Clarity telemetry with per-request CSP Nonce and strict GDPR compliance (IP anonymization & automated form masking)',
-        'Automated weekly executive digest with audience analytics pulled directly from Google Analytics Data API via native Edge JWT exchange',
-        'Traceability & compliance: dedicated audit_logs ledger table in Turso DB recording all critical system transitions',
-        'Autonomous hourly Cloudflare Edge cron daemon (0 * * * *) enforcing 72h tacit completion and 96h SLA escalation alerts',
-        '12-month legal warranty certificate and digital formal handover report generated for each completed job',
-        '6-hour exclusive resident decision window on QR apartment incident reports prior to HOA admin assignment',
-        'Full native PWA capabilities with offline service worker caching, adaptive icons, and installable mobile experience',
-        'Unified Super-Admin Dispatcher with real-time revenue telemetry and 41-county contractor deficit monitoring'
-      ],
-      stack: ['Next.js 16 (Edge SSR)', 'Native PWA', 'Cloudflare Workers & R2', 'Turso Cloud (LibSQL)', 'GA4 & Clarity', 'GA4 Data API', 'Audit Logs', 'Drizzle ORM', 'TypeScript (Zero-Any)', 'Netopia IPN (AES-256)', 'HMAC-SHA256 Auth', 'RFC-4180 CSV BOM', 'Resend Email']
-    },
-    proj4: {
-      title: 'Ploiești Urban Vision — CivicTech Platform',
-      badge: 'CivicTech / Smart City (2026)',
-      challenge:
-        'Citizens lacked a centralized visual hub to track municipal infrastructure projects or submit geo-targeted neighborhood issue reports.',
-      architecture:
-        'Interactive public consultation and transparency portal structured around urban development pillars, geo-tagged civic reporting, and clear budget/stage tracking.',
-      results: [
-        '100/100 Google Lighthouse score in Performance and Accessibility',
-        'Scalable static-first architecture handling high civic traffic with zero latency',
-        'Clean institutional UX accessible across all mobile and desktop devices'
-      ],
-      stack: ['Semantic HTML5', 'Modern CSS Grid', 'Vanilla JS', 'Web Accessibility (WCAG)', 'SEO']
-    },
-    proj1: {
-      title: 'CV Builder Pro — ATS-Compliant Resume Generator',
-      badge: 'HR Tech / Web App (2026)',
-      challenge:
-        'Over 70% of standard resumes are automatically rejected by corporate ATS (Applicant Tracking Systems) due to broken layouts or non-semantic formatting.',
-      architecture:
-        'Single-Page Application with real-time live preview, field validation, local state persistence, and a vector PDF export engine that keeps text 100% selectable and machine-readable.',
-      results: [
-        '100% compatibility with corporate ATS parsers',
-        'Instant client-side PDF generation with zero server latency',
-        'Over 15 customizable resume sections with real-time layout sync'
-      ],
-      stack: ['JavaScript ES6+', 'HTML2PDF / Print Engine', 'LocalStorage State', 'Firebase Hosting']
-    },
-    proj2: {
-      title: 'Flower Shop E-Commerce — Online Store & Inventory',
-      badge: 'E-Commerce / Retail (Private NDA Project)',
-      challenge:
-        'Managing phone orders during peak floral seasons (Valentine’s Day, March 1–8) caused operational bottlenecks and fresh-stock desynchronization.',
-      architecture:
-        'Full e-commerce storefront with dynamic cart state machine, delivery time-slot scheduling, custom greeting card builder, and internal order management dashboard.',
-      results: [
-        'Increased Average Order Value (AOV) via automated checkout upsells',
-        'Eliminated order collisions during peak holiday traffic',
-        'Note: Source code and live deployment are private under client NDA'
-      ],
-      stack: ['E-Commerce UI', 'Cart State Machine', 'Order Checkout Flow', 'Responsive Mobile']
-    },
-    proj5: {
-      title: 'Architectural Portfolio & 3D Swarm Engine',
-      badge: 'Zero-Trust Web & WebGL (2026)',
-      challenge:
-        'Building a personal engineering platform that simultaneously demonstrates enterprise Zero-Trust security (Strict CSP, zero innerHTML) and custom 3D WebGL graphics without heavy frameworks.',
-      architecture:
-        'Zero-dependency hybrid architecture: a 100-score PageSpeed static site paired with a custom WebGL engine (TiberiuSwarmEngine) that transforms the live DOM into an interactive 3D universe with procedural WebAudio synthesis.',
-      results: [
-        'Zero XSS surface (no innerHTML, no inline styles, strict CSP)',
-        '60,000+ particle 3D universe rendered natively on GPU via custom GLSL shaders',
-        'Deterministic Gatekeeper CI pipeline (ESLint max-warnings=0 + Vite build)'
-      ],
-      stack: ['Vanilla Vite', 'Custom WebGL / GLSL', 'WebAudio Synth', 'Strict CSP', 'Node.js API']
-    }
-  }
+  ro: caseStudies('ro'),
+  en: caseStudies('en')
 };
 
 /* ==========================================================================
    2. PROCEDURAL WEB AUDIO SYNTHESIZER (ZERO EXTERNAL MP3 FILES)
    ========================================================================== */
+
+/** Respectă preferința sistemului pentru mișcare redusă (sunet oprit implicit, fără blițul portalului). */
+function prefersReducedMotion() {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 class SwarmAudioSynth {
   constructor() {
@@ -1187,7 +954,7 @@ class SwarmAudioSynth {
     this.master = null;
     this.droneOsc1 = null;
     this.droneOsc2 = null;
-    this.isMuted = false;
+    this.isMuted = prefersReducedMotion();
     this.droneActive = false;
   }
 
@@ -1707,6 +1474,15 @@ export class TiberiuSwarmEngine {
     window.addEventListener('mousemove', this.onMouseMove, { passive: true });
     window.addEventListener('mouseup', this.onMouseUp, { passive: true });
     window.addEventListener('keydown', this.onKeyDown);
+    document.addEventListener('visibilitychange', () => {
+      const audioCtx = this.audio.ctx;
+      if (!audioCtx) return;
+      if (document.hidden) {
+        Promise.resolve(audioCtx.suspend && audioCtx.suspend()).catch(() => {});
+      } else if (this.state !== 'IDLE') {
+        Promise.resolve(audioCtx.resume && audioCtx.resume()).catch(() => {});
+      }
+    });
   }
 
   /**
@@ -1824,27 +1600,16 @@ export class TiberiuSwarmEngine {
         github: 'https://github.com/tiberiumilitaru89'
       },
       github: { live: null, github: 'https://github.com/tiberiumilitaru89' },
-      proj3: {
-        live: 'https://instalbloc.ro',
-        github: 'https://github.com/tiberiumilitaru89/instalbloc'
-      },
-      proj4: {
-        live: 'https://viziuneurbanaploiesti.ro',
-        github: 'https://github.com/tiberiumilitaru89/viziune-urbana-ploiesti'
-      },
-      proj1: {
-        live: 'https://cvsmartats.web.app/',
-        github: 'https://github.com/tiberiumilitaru89/cv-builder-ats'
-      },
-      proj2: {
-        live: null,
-        github: null,
-        isPrivate: true
-      },
-      proj5: {
-        live: 'https://tiberiumilitaru.ro',
-        github: 'https://github.com/tiberiumilitaru89/portofoliu-tiberiu'
-      }
+      ...Object.fromEntries(
+        PROJECTS.map((project) => [
+          project.key,
+          {
+            live: project.links.live,
+            github: project.links.github,
+            ...(project.links.private ? { isPrivate: true } : {})
+          }
+        ])
+      )
     };
 
     const projectSection = document.getElementById('projects');
@@ -1861,7 +1626,7 @@ export class TiberiuSwarmEngine {
         links.forEach((a) => {
           const href = (a.getAttribute('href') || '').trim();
           const txt = (a.textContent || '').toLowerCase();
-          if (!href || href === '#' || !/^(?:(?:https?|mailto|tel):|\/|#)/i.test(href)) return;
+          if (!href || href === '#' || !/^(?:(?:https?|mailto|tel):|\/(?!\/)|#)/i.test(href)) return;
 
           if (href.includes('github.com') || txt.includes('github')) {
             githubUrl = href;
@@ -1885,6 +1650,7 @@ export class TiberiuSwarmEngine {
     this.harvestedLinks.viziune = this.harvestedLinks.proj4;
     this.harvestedLinks['cv builder'] = this.harvestedLinks.proj1;
     this.harvestedLinks['florărie'] = this.harvestedLinks.proj2;
+    this.harvestedLinks['școala de flori'] = this.harvestedLinks.proj6;
     this.harvestedLinks['portofoliu tiberiu'] = this.harvestedLinks.proj5;
   }
 
@@ -2054,6 +1820,7 @@ export class TiberiuSwarmEngine {
     modal.className = 'swarm-modal swarm-modal-card';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'swarm-modal-title');
 
     const mHead = document.createElement('div');
     mHead.className = 'swarm-modal-header';
@@ -2069,6 +1836,7 @@ export class TiberiuSwarmEngine {
 
     const mTitle = document.createElement('h2');
     mTitle.className = 'swarm-modal-title';
+    mTitle.id = 'swarm-modal-title';
     mTitle.textContent = t.modalTitle;
 
     const mDesc = document.createElement('p');
@@ -2151,7 +1919,7 @@ export class TiberiuSwarmEngine {
     const muteBtn = document.createElement('button');
     muteBtn.type = 'button';
     muteBtn.className = 'swarm-hud-btn';
-    muteBtn.textContent = 'AUDIO: ON';
+    muteBtn.textContent = this.audio.isMuted ? 'AUDIO: MUTED' : 'AUDIO: ON';
     muteBtn.addEventListener('click', () => {
       const muted = this.audio.toggleMute();
       muteBtn.textContent = muted ? 'AUDIO: MUTED' : 'AUDIO: ON';
@@ -2449,12 +2217,14 @@ export class TiberiuSwarmEngine {
     drawerModal.className = 'swarm-drawer-modal swarm-drawer';
     drawerModal.setAttribute('role', 'dialog');
     drawerModal.setAttribute('aria-modal', 'true');
+    drawerModal.setAttribute('aria-labelledby', 'swarm-drawer-badge');
 
     const drawerHead = document.createElement('div');
     drawerHead.className = 'swarm-drawer-head';
 
     const drawerBadge = document.createElement('span');
     drawerBadge.className = 'swarm-drawer-badge';
+    drawerBadge.id = 'swarm-drawer-badge';
 
     const drawerClose = document.createElement('button');
     drawerClose.type = 'button';
@@ -2490,6 +2260,8 @@ export class TiberiuSwarmEngine {
       hudCanvas,
       ctx2d: hudCanvas.getContext('2d'),
       backdrop,
+      modal,
+      drawerModal,
       modalTag: mTag,
       modalTitle: mTitle,
       modalDesc: mDesc,
@@ -2648,6 +2420,7 @@ export class TiberiuSwarmEngine {
     frag.append(ctaRow, askBtn);
     this.dom.drawerBody.replaceChildren(frag);
     this.dom.drawerBackdrop.classList.add('is-open');
+    this.focusDialog(this.dom.drawerModal);
   }
 
   /**
@@ -2679,7 +2452,9 @@ export class TiberiuSwarmEngine {
       const lbl = document.createElement('label');
       lbl.className = 'swarm-form-label';
       lbl.textContent = lblTxt;
+      lbl.htmlFor = `swarm-field-${name}`;
       const input = document.createElement(tag);
+      input.id = `swarm-field-${name}`;
       if (tag === 'input') {
         input.type = type;
         input.className = 'swarm-form-input';
@@ -2731,6 +2506,8 @@ export class TiberiuSwarmEngine {
 
     const statusBox = document.createElement('div');
     statusBox.className = 'swarm-form-status';
+    statusBox.setAttribute('role', 'status');
+    statusBox.setAttribute('aria-live', 'polite');
 
     form.append(fName.wrap, fEmail.wrap, fMsg.wrap, submitBtn, statusBox);
 
@@ -2748,7 +2525,13 @@ export class TiberiuSwarmEngine {
         _formDuration: Math.max(1500, Date.now() - drawerOpenedAt),
         _gotcha: ''
       };
-      if (!payload.name || !payload.email || !rawMessage) return;
+      if (payload.name.length < 2 || !payload.email || rawMessage.length < 10) {
+        statusBox.className = 'swarm-form-status is-err';
+        statusBox.textContent = isRo
+          ? '⚠ Completează numele (min. 2 caractere), emailul și un mesaj de minimum 10 caractere.'
+          : '⚠ Enter your name (min. 2 characters), your email and a message of at least 10 characters.';
+        return;
+      }
 
       submitBtn.disabled = true;
       submitBtn.textContent = isRo ? 'SE TRANSMITE...' : 'TRANSMITTING...';
@@ -2776,14 +2559,24 @@ export class TiberiuSwarmEngine {
             : '✓ Message transmitted successfully! Tiberiu will reply within 24h.';
           form.reset();
           this.pushLog('link', 'contact · sent 200 OK');
+        } else if (res.status === 400 || res.status === 429) {
+          statusBox.className = 'swarm-form-status is-err';
+          statusBox.textContent =
+            res.status === 429
+              ? isRo
+                ? '⚠ Prea multe mesaje într-un timp scurt. Încearcă din nou peste un minut.'
+                : '⚠ Too many messages in a short time. Please try again in a minute.'
+              : isRo
+                ? '⚠ Datele nu au fost acceptate. Verifică numele, emailul și mesajul.'
+                : '⚠ The details were not accepted. Please check your name, email and message.';
         } else {
           throw new Error('HTTP_ERR');
         }
       } catch (_err) {
         statusBox.className = 'swarm-form-status is-err';
         statusBox.textContent = isRo
-          ? '⚠ Serverul local nu răspunde. Deschidem clientul de email direct...'
-          : '⚠ Local API unreachable. Opening direct email client...';
+          ? '⚠ Serverul nu răspunde momentan. Deschidem clientul de email direct...'
+          : '⚠ The server is not responding right now. Opening your email client...';
         const mailto = `mailto:contact@tiberiumilitaru.ro?subject=${encodeURIComponent(
           prefillSubject || 'Mesaj din 3D Swarm Engine'
         )}&body=${encodeURIComponent(
@@ -2799,6 +2592,7 @@ export class TiberiuSwarmEngine {
     frag.appendChild(form);
     this.dom.drawerBody.replaceChildren(frag);
     this.dom.drawerBackdrop.classList.add('is-open');
+    this.focusDialog(this.dom.drawerModal);
   }
 
   /**
@@ -2913,6 +2707,7 @@ export class TiberiuSwarmEngine {
     frag.append(out, form);
     this.dom.drawerBody.replaceChildren(frag);
     this.dom.drawerBackdrop.classList.add('is-open');
+    this.focusDialog(this.dom.drawerModal);
     setTimeout(() => input.focus(), 60);
   }
 
@@ -2942,8 +2737,60 @@ export class TiberiuSwarmEngine {
       `BATTERY: ${batStr} | DEEP_SPACE_SHADERS: ACTIVE`;
   }
 
+  /**
+   * Marchează `inert` copiii de nivel superior ai `<body>` (în afară de rădăcina swarm), ca Tab și cititoarele de ecran
+   * să nu ajungă în pagina ascunsă vizual. Se anulează doar ce a marcat această metodă.
+   */
+  setPageInert(active) {
+    if (active) {
+      if (this.inertedNodes && this.inertedNodes.length) return;
+      this.inertedNodes = [];
+      Array.from(document.body.children).forEach((el) => {
+        if (el === this.dom.root || /^(SCRIPT|STYLE|LINK)$/.test(el.tagName) || el.hasAttribute('inert')) return;
+        el.setAttribute('inert', '');
+        this.inertedNodes.push(el);
+      });
+    } else {
+      (this.inertedNodes || []).forEach((el) => el.removeAttribute('inert'));
+      this.inertedNodes = [];
+    }
+  }
+
+  /**
+   * Ține Tab în interiorul dialogului activ (focus trap).
+   */
+  trapTab(e, container) {
+    const focusable = Array.from(
+      container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (!container.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && active === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  /**
+   * Mută focusul în dialogul tocmai deschis.
+   */
+  focusDialog(container) {
+    if (!container) return;
+    const target = container.querySelector('button:not([disabled]), a[href], input:not([disabled]), textarea, select');
+    if (target) target.focus();
+  }
+
   openBatteryWarning() {
     if (this.state !== 'IDLE') return;
+    this.setPageInert(true);
     if (this.dom.root) this.dom.root.removeAttribute('inert');
     this.harvestDOMLinks();
     this.setLanguage(this.detectLanguage(), false);
@@ -2951,6 +2798,24 @@ export class TiberiuSwarmEngine {
     this.dom.root.classList.add('is-active');
     this.dom.backdrop.classList.add('is-visible');
     this.updateHardwareTelemetry();
+    const webglOk = this.isWebGLSupported();
+    if (this.dom.btnConfirm) this.dom.btnConfirm.disabled = !webglOk;
+    if (!webglOk && this.dom.modalDesc) {
+      this.dom.modalDesc.textContent =
+        this.lang === 'ro'
+          ? 'WebGL nu este disponibil pe acest dispozitiv sau browser, deci modul 3D nu poate porni. Site-ul clasic rămâne complet funcțional.'
+          : 'WebGL is not available on this device or browser, so the 3D mode cannot start. The classic site stays fully functional.';
+    }
+    this.focusDialog(this.dom.modal);
+  }
+
+  isWebGLSupported() {
+    try {
+      const probe = document.createElement('canvas');
+      return Boolean(probe.getContext('webgl') || probe.getContext('experimental-webgl'));
+    } catch (_err) {
+      return false;
+    }
   }
 
   closeBatteryWarning() {
@@ -2959,6 +2824,8 @@ export class TiberiuSwarmEngine {
     this.dom.root.classList.remove('is-active');
     if (this.dom.root) this.dom.root.setAttribute('inert', '');
     this.state = 'IDLE';
+    this.setPageInert(false);
+    if (this.dom.atomicBtn) this.dom.atomicBtn.focus();
   }
 
   sampleDOMParticles() {
@@ -3016,7 +2883,7 @@ export class TiberiuSwarmEngine {
     window.dispatchEvent(new CustomEvent('swarm:pause-bg'));
 
     this.audio.playImplosion();
-    if (this.dom.atomicBtn) {
+    if (this.dom.atomicBtn && !prefersReducedMotion()) {
       this.dom.atomicBtn.classList.add('is-portal-flare');
     }
     document.body.classList.remove('swarm-restoring');
@@ -3051,7 +2918,10 @@ export class TiberiuSwarmEngine {
     const gl =
       this.dom.webglCanvas.getContext('webgl', { antialias: true, alpha: false }) ||
       this.dom.webglCanvas.getContext('experimental-webgl');
-    if (!gl) return;
+    if (!gl) {
+      this.glFailed = true;
+      return;
+    }
     this.gl = gl;
 
     const compile = (type, src) => {
@@ -3067,6 +2937,11 @@ export class TiberiuSwarmEngine {
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      this.gl = null;
+      this.glFailed = true;
+      return;
+    }
     gl.useProgram(prog);
     this.glProgram = prog;
 
@@ -3738,7 +3613,7 @@ export class TiberiuSwarmEngine {
           else if (nd.matchKey === 'cv_pdf') linkBadge = '↗ CV PDF';
           else if (urls.live) linkBadge = '↗ LIVE';
           else linkBadge = '↗ GITHUB';
-        } else if (nd.projectKey === 'proj2') {
+        } else if (nd.projectKey) {
           linkBadge = this.lang === 'ro' ? '📋 CAZ' : '📋 CASE';
         } else if (nd.matchKey === 'contact_form') {
           linkBadge = this.lang === 'ro' ? '✉ MESAJ' : '✉ FORM';
@@ -4236,10 +4111,11 @@ export class TiberiuSwarmEngine {
 
     // Badge NDA pentru proiectul privat Enterprise (proj2)
     if (this.dom.insNdaBadge) {
-      if (c.projectKey === 'proj2') {
+      const privateLinks = c.projectKey ? this.harvestedLinks[c.projectKey] : null;
+      if (privateLinks && privateLinks.isPrivate) {
         this.dom.insNdaBadge.textContent = isRo
-          ? '🔒 PROIECT PRIVAT (ENTERPRISE NDA) · ARHITECTURĂ VERIFICABILĂ ÎN STUDIUL DE CAZ'
-          : '🔒 PRIVATE PROJECT (ENTERPRISE NDA) · ARCHITECTURE VERIFIABLE IN CASE STUDY';
+          ? '🔒 PROIECT PRIVAT (COD PROPRIETAR) · ARHITECTURĂ VERIFICABILĂ ÎN STUDIUL DE CAZ'
+          : '🔒 PRIVATE PROJECT (PROPRIETARY CODE) · ARCHITECTURE VERIFIABLE IN CASE STUDY';
         this.dom.insNdaBadge.classList.remove('is-hidden');
       } else {
         this.dom.insNdaBadge.classList.add('is-hidden');
@@ -4550,6 +4426,12 @@ export class TiberiuSwarmEngine {
   }
 
   onKeyDown(e) {
+    if (e.key === 'Tab') {
+      const drawerOpen = this.dom.drawerBackdrop && this.dom.drawerBackdrop.classList.contains('is-open');
+      if (this.state === 'MODAL' && this.dom.modal) this.trapTab(e, this.dom.modal);
+      else if (this.state === 'SWARM_LIVE' && drawerOpen && this.dom.drawerModal) this.trapTab(e, this.dom.drawerModal);
+      return;
+    }
     if (this.state === 'MODAL' && e.key === 'Escape') {
       this.closeBatteryWarning();
       return;
@@ -5366,6 +5248,7 @@ export class TiberiuSwarmEngine {
           this.dom.root.setAttribute('inert', '');
         }
         this.state = 'IDLE';
+        this.setPageInert(false);
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
 

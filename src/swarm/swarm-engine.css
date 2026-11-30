@@ -1474,3 +1474,14 @@ body.swarm-restoring > *:not(.swarm-root):not(.header) {
     display: none;
   }
 }
+
+/* Mișcare redusă: fără blițul portalului și fără orbite/pulsații continue pe butonul de lansare. */
+@media (prefers-reduced-motion: reduce) {
+  .swarm-atomic-btn.is-portal-flare,
+  .swarm-orbit-1,
+  .swarm-orbit-2,
+  .swarm-orbit-3,
+  .swarm-core {
+    animation: none;
+  }
+}

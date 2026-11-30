@@ -8,6 +8,11 @@ Site web bilingv (Română / Engleză) de prezentare pentru servicii de dezvolta
 - ESLint 10 + Node test runner (`tests/*.test.js`)
 - Deploy și funcții API pe Vercel (`vercel.json`, `/api/healthz`)
 
+## Conținut și limbi
+
+- Pagina există în două versiuni, ambele HTML real: `/` (română) și `/en` (engleză), generate la build din `index.html` (`vite.config.js`, `build/`).
+- Proiectele din portofoliu se editează într-un singur loc: `src/data/projects.js` (RO + EN). Dicționarul i18n și metadatele sunt în `src/data/i18n.js`.
+
 ## Dezvoltare și verificare
 
 ```bash

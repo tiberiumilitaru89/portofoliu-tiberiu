@@ -5,6 +5,9 @@
  * Arhitectură modulară, securizată, optimizată pentru performanță & Vercel
  */
 
+import { buildAttributePairs, LANGUAGE_PATHS, META, normalizeLang, SITE_ORIGIN, translations } from './data/i18n.js';
+import { PROJECTS } from './data/projects.js';
+
 document.addEventListener('DOMContentLoaded', () => {
     // Non-blocking stylesheet upgrade after initial render (Zero CSP inline handler)
     const upgradeNonCriticalStyles = () => {
@@ -106,425 +109,52 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. DICTIONAR BILINGV (Internationalization - i18n)
     // ==========================================================================
     I18nModule = (() => {
-        const translations = {
-            ro: {
-                // Header & Nav
-                nav_home: "Acasă", skip_link: "Sari la conținutul principal", drawer_menu_title: "Meniu", drawer_whatsapp_btn: "Scrie-mi pe WhatsApp", exp_pillar1_title: "Administrare Baze de Date & DBA", exp_pillar1_desc: "PostgreSQL, MySQL, optimizare interogări SQL complexe și disponibilitate 99.9%.", exp_pillar2_title: "Digitalizare & Arhitectură ERP/CRM", exp_pillar2_desc: "Automatizare fluxuri de lucru, gestiune baze de date clienți și reducerea timpilor operaționali.", exp_pillar3_title: "Suport Sisteme Critice & SLA", exp_pillar3_desc: "Infrastructură hardware feroviară, depanare rețele, monitorizare proactivă și rezoluție rapidă RCA.", contact_whatsapp_label: "WhatsApp (Chat Rapid)", contact_phone_label: "Telefon Direct",
-                nav_services: "Servicii",
-                nav_about: "Cum Lucrez",
-                nav_projects: "Portofoliu",
-                nav_skills: "Competențe",
-                nav_experience: "Experiență",
-                nav_terminal: "Terminal",
-                nav_contact: "Contact",
-                nav_btn_cv: "CV PDF",
-                btn_print_cv: "Descarcă CV (PDF)",
+        // Limba este dată de URL (/ = RO, /en = EN, prerandate la build), nu de localStorage.
+        let currentLang = normalizeLang(document.documentElement.getAttribute('lang') || 'ro');
 
-                // Hero
-                hero_status: "Disponibil pentru Proiecte & Colaborări",
-                hero_title: "IT Consultant • Full-Stack Solutions",
-                hero_greeting: "Salut! Sunt",
-                hero_focus_label: "Ce dezvolt:",
-                hero_bio: "Dezvolt <strong>aplicații web scalabile, platforme SaaS și sisteme CRM</strong> folosind React, Node.js și baze de date SQL. Ofer <strong>arhitectură software, automatizări de procese și consultanță IT dedicată</strong>, transformând cerințele tale de afaceri în soluții digitale sigure, rapide și funcționale 24/7.",
-                pill_mvp: "MVP & SaaS Development",
-                pill_crm: "Sisteme CRM & Automatizări",
-                pill_db: "Arhitectură Baze de Date (SQL)",
-                pill_consulting: "Consultanță IT & Suport",
-                btn_talk: "Hai să vorbim pe WhatsApp",
-                btn_download_cv: "Descarcă CV (PDF)",
-                btn_view_projects: "Vezi Proiectele",
-                btn_cli: "Terminal CLI",
+        const pathLanguage = () => (window.location.pathname.replace(/\/+$/, '') === LANGUAGE_PATHS.en ? 'en' : 'ro');
 
-                // Profile Card
-                profile_card_role: "IT Consultant & Soluții Software",
-                stat_exp_short: "Ani Experiență",
-                stat_uptime_short: "Uptime & Fiabilitate",
-                stat_delivery_short: "Soluții Dedicate",
-
-                // Servicii
-                serv_badge: "Servicii & Soluții la Cheie",
-                serv_title: "Cu Ce Te Pot Ajuta?",
-                serv_subtitle: "Fie că ai nevoie de un MVP pentru lansarea unei idei, de o platformă SaaS scalabilă, de un CRM dedicat sau de optimizarea bazelor de date, îți ofer soluții clare și robuste.",
-                s1_title: "Aplicații Web, MVP & Platforme SaaS",
-                s1_desc: "De la idee la primul produs lansat pe piață (MVP), magazine online sau platforme SaaS complexe construite cu React și Node.js. Arată impecabil pe telefon, au arhitectură scalabilă și convertesc vizitatorii în clienți.",
-                s1_pt1: "Arhitectură modernă React, Node.js & REST APIs",
-                s1_pt2: "Design 100% responsive & performanță ultra-rapidă",
-                s1_pt3: "Integrare plăți online, autentificare securizată & webhooks",
-
-                s2_title: "Baze de Date, Arhitectură & Backend Sigur",
-                s2_desc: "Proiectez și optimizez infrastructuri de date (PostgreSQL, MySQL, MS SQL) și servicii backend securizate, capabile să susțină fluxuri mari de date și tranzacții concurente cu înaltă disponibilitate și reziliență.",
-                s2_pt1: "Modelare scheme relaționale & constrângeri de integritate",
-                s2_pt2: "Optimizare interogări SQL complexe, indexare structurală și timpi minimi de latență",
-                s2_pt3: "Politici riguroase de securitate, indexare și backup automat",
-
-                s3_title: "Sisteme CRM & Automatizări de Procese",
-                s3_desc: "Elimin munca manuală repetitivă și riscul de erori umane. Dezvolt soluții CRM pe măsură pentru companii și meseriași, alături de automatizări inteligente de fluxuri, generare documente și sincronizare de date.",
-                s3_pt1: "Platforme CRM dedicate (alocare sarcini, comenzi, tehnicieni pe teren)",
-                s3_pt2: "Generare automată de rapoarte, facturi și documente PDF complexe",
-                s3_pt3: "Sincronizare automată între Excel, baze de date și servicii terțe",
-
-                s4_title: "Consultanță IT, Diagnoză & Mentenanță",
-                s4_desc: "Consultanță tehnică independentă și suport pragmatic. Te ajut să alegi soluțiile hardware și software optime fără bugete irosite, asigur diagnostic precis, securizare și mentenanță proactivă.",
-                s4_pt1: "Consultanță de arhitectură & selecție stack tehnologic",
-                s4_pt2: "Diagnosticare hardware, rețele locale & depanare incidente critice",
-                s4_pt3: "Mentenanță preventivă și suport dedicat pentru stabilitate 24/7",
-
-                // Despre Mine / Cum Lucrez
-                about_badge: "Viziune & Metodologie de Lucru",
-                about_title: "Cum Lucrez: Arhitectură Cloud Zero-Defect & Eficiență Operațională",
-                about_p1: "Dezvolt <strong>sisteme web enterprise, platforme SaaS și automatizări de procese</strong> concepute pentru disponibilitate continuă și costuri minime de mentenanță. Abordarea mea elimină riscurile de scalabilitate și facturile umflate de cloud: folosesc arhitecturi moderne serverless edge, persistență distribuită și cod optimizat fără compromisuri.",
-                about_p2: "În orice proiect, fie că este vorba despre o platformă complexă cu plăți securizate și dispecerat sau despre optimizarea unor baze de date de producție, prioritizez <strong>claritatea, securitatea Zero-Trust și randamentul investiției (ROI)</strong>. Fără jargon inutil — livrez soluții robuste care funcționează impecabil din prima zi.",
-                h1_title: "Arhitectură Cloud Zero-Cost",
-                h1_desc: "Infrastructuri edge serverless cu costuri pasive zero de găzduire și timpi de răspuns sub 100ms.",
-                h2_title: "Securitate Zero-Trust & ROI",
-                h2_desc: "Soluții protejate criptografic, livrate etapizat și gândite exclusiv să economisească timp și resurse.",
-                stats_card_title: "Cifre & Indicatori de Performanță",
-                stat_exp_lbl: "Ani Experiență IT & Suport Sisteme",
-                stat_uptime_lbl: "Disponibilitate Continuă pe Sisteme de Baze de Date",
-                stat_perf_lbl: "Optimizare & Accelerare Interogări SQL",
-                stat_tech_lbl: "Tehnologii, Limbaje & Baze de Date Stăpânite",
-                stats_quote: "„Securitatea, viteza și simplitatea în utilizare nu sunt opționale.”",
-
-                // Proiecte
-                proj_badge: "Studii de Caz & Soluții Livrate",
-                proj_title: "Proiecte Web & Aplicații",
-                proj_subtitle: "Iată câteva exemple concrete de soluții software construite pentru a automatiza fluxuri, vinde online și gestiona comenzi în timp real.",
-                filter_all: "Toate",
-                filter_saas: "SaaS & Cloud Apps",
-                filter_ecommerce: "E-Commerce & Live Web",
-                filter_crm: "Sisteme CRM & B2B",
-                filter_civic: "Civic Tech & Platforme Publice",
-                proj1_tag: "Carieră & Redactare CV Online",
-                proj1_title: "CV Builder Pro & ATS Analyzer (SaaS)",
-                proj1_summary: "Aplicație online care te ajută să îți construiești rapid un CV clar, modern și ușor de citit de angajatori. Primești recomandări pe loc pentru a-ți pune în valoare experiența, îți poți personaliza aspectul vizual și descarci CV-ul gata de trimis în format PDF, direct de pe telefon sau calculator.",
-                proj2_tag: "Magazin Online & Asistență Clienți",
-                proj2_title: "Magazin Online cu Chat Live (Florărie)",
-                proj2_summary: "Magazin online modern creat pentru o florărie locală, gândit să transforme vizitatorii în clienți fideli. Include un catalog vizual intuitiv, comandă rapidă de pe telefon și un chat live prin care clienții pot cere sfaturi în timp real pentru alegerea sau personalizarea buchetelor.",
-                proj3_tag: "Platformă pentru Asociații & Meșteri",
-                proj3_title: "Aplicație CRM & Gestiune Servicii (Instalbloc)",
-                proj3_status: "Live / Operațional",
-                proj3_summary: "Platformă online care conectează locatarii și asociațiile de proprietari cu instalatori și electricieni autorizați. Locatarii pot sesiza rapid o avarie chiar de la avizierul blocului (prin cod QR), primesc oferte transparente de la meșteri verificați și beneficiază de garanție pentru fiecare lucrare finalizată.",
-                proj4_tag: "Platformă Civică & Implicare Comunitară",
-                proj4_title: "Platformă Civică & Audit Urban (Viziune Urbană Ploiești)",
-                proj4_summary: "Platformă civică dedicată locuitorilor din Ploiești pentru raportarea problemelor din cartiere și a stării blocurilor. Cetățenii pot trimite sesizări însoțite de fotografii în câteva secunde și pot urmări online, pas cu pas, stadiul fiecărui dosar până la rezolvare, alături de opțiunea de susținere a proiectelor comunitare.",
-                proj5_tag: "Site de Prezentare & Explorare 3D",
-                proj5_title: "Portofoliu Tiberiu & Universal 3D Engine",
-                proj5_summary: "Site-ul pe care te afli acum — gândit să se încarce instantaneu pe orice telefon sau laptop și să ofere o experiență plăcută, clară și accesibilă. Pe lângă prezentarea clasică a proiectelor și a serviciilor, include și un mod vizual 3D interactiv în care poți explora portofoliul într-un mod inedit.",
-                btn_details: "Detalii Proiect",
-                proj_cta_text: "Ai o idee de proiect sau vrei să optimizezi un flux de lucru existent?",
-                proj_cta_btn: "Discută Proiectul Tău pe WhatsApp",
-
-                // Competențe
-                skills_badge: "Stack Tehnologic & Unelte",
-                skills_title: "Competențe & Tehnologii",
-                skills_subtitle: "O privire completă asupra tehnologiilor folosite în dezvoltarea frontend, arhitectura backend, administrarea bazelor de date și mentenanța hardware.",
-                cat_front_title: "Dezvoltare Frontend & UI",
-                cat_front_sub: "Interfețe moderne, responsive & intuitive",
-                cat_back_title: "Backend & Baze de Date",
-                cat_back_sub: "Arhitecturi rapide, securizate & scalabile",
-                cat_hw_title: "Hardware, Suport & Mentenanță",
-                cat_hw_sub: "Continuitate operațională & infrastructură",
-                cat_devops_title: "DevOps, Limbaje OOP & Unelte",
-                cat_devops_sub: "Fluxuri de lucru profesionale & automatizate",
-                lang_box_title: "Limbi Străine Vorbite",
-                lang_ro_lvl: "Nativ",
-                lang_en_lvl: "C1 (Avansat / Fluent profesional)",
-                lang_de_lvl: "B2 (Mediu-Superior)",
-
-                // Experiență
-                exp_badge: "Evoluție Profesională",
-                exp_title: "Experiență & Educație",
-                exp_subtitle: "Un parcurs solid format din responsabilități reale în sisteme critice, completat de studii riguroase de programare și management.",
-                exp1_period: "Ianuarie 2026 – Prezent",
-                exp1_role: "Administrator Baze de Date (DBA)",
-                exp1_d1: "Administrez și optimizez baze de date de producție (PostgreSQL, MySQL) pentru peste 200 de utilizatori activi, asigurând integritate și disponibilitate continuă a serviciilor.",
-                exp1_d2: "Am refăcut strategiile de indexare și optimizare a interogărilor SQL complexe, reducând timpii medii de execuție cu 40%.",
-                exp1_d3: "Asigur proiectarea schemelor relaționale pentru noi module funcționale, monitorizarea proactivă și rezolvarea anomaliilor în timp real.",
-                exp2_role: "Asistent Manager & Coordonator Digitalizare",
-                exp2_d1: "Am condus digitalizarea fluxurilor de documente interne pentru o echipă de peste 50 de angajați.",
-                exp2_d2: "Am proiectat și implementat un sistem intern de gestiune a sarcinilor care a redus timpul de procesare cu 30%.",
-                exp2_d3: "Am negociat contracte de mentenanță IT și am coordonat partenerii externi pentru upgrade-uri de sistem.",
-                exp3_role: "Tehnician IT (Suport Nivel 1 și 2)",
-                exp3_d1: "Am întreținut și monitorizat infrastructura hardware și software a unui sistem feroviar național (300+ utilizatori activi).",
-                exp3_d2: "Am efectuat analize root-cause (RCA) pentru defecțiuni, reducând timpul mediu de rezolvare a incidentelor critice cu 25%.",
-                exp3_d3: "Am colaborat direct cu echipele de dezvoltare software pentru raportarea bug-urilor și aplicarea patch-urilor de securitate.",
-                edu1_period: "Septembrie 2025 – Prezent",
-                edu1_title: "Studii Analist Programator (Nivel 5)",
-                edu1_desc: "Specializare axată pe Programare Orientată pe Obiecte (C#, C++), Structuri de Date & Algoritmi, Arhitecturi Baze de Date Relaționale (SQL) și Dezvoltare Web Full-Stack (HTML5, React.js, Node.js).",
-                edu2_title: "Master & Licență în Management",
-                edu2_desc: "Specializare în Managementul Performanței, Optimizarea Sistemelor și Arhitecturi de Control în IMM-uri.",
-                exp_summary_badge: "Acreditări & Istoric Profesional",
-                exp_summary_title: "Peste 5 Ani de Stabilitate și Arhitectură IT",
-                exp_summary_desc: "De la administrarea bazelor de date de producție (DBA) cu disponibilitate 99.9% și suport pentru infrastructuri critice, până la formare academică dublă (Analist Programator Nivel 5 și Masterat în Management). Consultă parcursul complet structurat la cerere.",
-                btn_open_cv_modal: "Vezi Traseul Profesional Detaliat",
-                cv_modal_title: "Traseu Profesional & Acreditări Tehnice",
-                cv_modal_subtitle: "Istoricul complet al rolurilor mele în sisteme critice, administrare baze de date și studii formale.",
-                btn_download_cv_modal: "Descarcă CV Oficial (PDF)",
-
-                // Terminal
-                term_badge: "Consolă Interactivă",
-                term_title: "Terminal CLI v3.0",
-                term_subtitle: "Preferi linia de comandă? Scrie help pentru a explora profilul sau încearcă matrix pentru o ploaie digitală!",
-
-                // Contact
-                contact_badge: "Contact Rapid",
-                contact_title: "Hai Să Colaborăm!",
-                contact_subtitle: "Ai o întrebare, vrei un site nou sau ai nevoie de o mână de ajutor cu un sistem sau o bază de date? Sunt la doar un mesaj distanță.",
-                contact_direct_title: "Informații Directe",
-                contact_direct_desc: "Îmi poți scrie direct pe WhatsApp pentru un răspuns rapid sau trimite un email. Pe PC se va deschide WhatsApp Web / clientul tău de mail, iar pe telefon se deschid aplicațiile native.",
-                contact_loc_label: "Locație & Disponibilitate",
-                contact_loc_val: "Ploiești, Prahova / Remote (Național)",
-                contact_social_label: "Rețele & Repozitorii:",
-                form_title: "Trimite un Mesaj Direct",
-                form_sub: "Completează formularul și vei primi un răspuns în maxim 24 de ore.",
-                form_name_label: "Numele Tău",
-                form_email_label: "Adresa de Email",
-                form_type_label: "Despre ce este vorba?",
-                opt_web: "Dezvoltare MVP / Platformă SaaS / Aplicație Web",
-                opt_auto: "Sistem CRM / Automatizări de Procese",
-                opt_db: "Arhitectură Baze de Date & Optimizare SQL",
-                opt_hw: "Consultanță IT & Mentenanță Tehnică",
-                opt_other: "Alte Întrebări / Proiect Personalizat",
-                form_msg_label: "Mesajul Tău",
-                btn_send_msg: "Trimite Mesajul",
-                form_security_notice: "Datele tale sunt în siguranță și nu vor fi divulgate terților.",
-
-                // Footer & Modal
-                footer_tagline: "Soluții web moderne, baze de date sigure și suport tehnic de încredere.",
-                footer_rights: "Toate drepturile rezervate.",
-                footer_privacy: "Confidențialitate & GDPR",
-                privacy_modal_title: "Politică de Confidențialitate & GDPR",
-                privacy_modal_subtitle: "Transparență completă privind securitatea datelor, confidențialitatea și absența trackerelor.",
-                privacy_sec1_title: "1. Colectarea Datelor prin Formularul de Contact",
-                privacy_sec1_text: "Datele introduse benevol în formularul de contact (Nume, Adresă de Email și Mesaj) sunt utilizate exclusiv pentru a procesa solicitarea ta comercială sau tehnică și a reveni cu un răspuns. Aceste informații nu sunt vândute, înstrăinate sau partajate cu terți și nu sunt utilizate în campanii nesolicitate de marketing.",
-                privacy_sec2_title: "2. Zero Cookie-uri de Urmărire (No Tracking)",
-                privacy_sec2_text: "Acest portofoliu respectă intimitatea utilizatorului și nu folosește cookie-uri de urmărire, reclame terțe sau pixeli de profilare (fără Google Analytics, Meta Pixel sau rețele publicitare). Navigarea este 100% curată și anonimă.",
-                privacy_sec3_title: "3. Stocare Locală Funcțională (localStorage)",
-                privacy_sec3_text: "Pentru a oferi o experiență optimă, site-ul memorează exclusiv preferințele tale tehnice de afișare în spațiul local al browserului tău (localStorage): limba selectată (Română / Engleză) și tema vizuală. Aceste date rămân stocate strict pe dispozitivul tău și nu sunt transmise către servere externe.",
-                privacy_sec4_title: "4. Drepturile Tale & Ștergerea Datelor",
-                privacy_sec4_text: "Conform Regulamentului General privind Protecția Datelor (GDPR - Regulamentul UE 2016/679), ai dreptul de acces, rectificare și ștergere definitivă a oricărui mesaj sau date transmise anterior. Poți solicita oricând eliminarea completă a corespondenței trimițând un mesaj direct pe WhatsApp sau prin formularul de contact.",
-                btn_view_repo: "Vezi pe GitHub",
-                btn_close: "Închide",
-                footer_qr: "Scanează pentru a distribui",
-                floating_whatsapp_label: "Discută pe WhatsApp",
-                floating_whatsapp_aria: "Discută pe WhatsApp - Contactează-mă direct"
-            },
-            en: {
-                // Header & Nav
-                nav_home: "Home", skip_link: "Skip to main content", drawer_menu_title: "Menu", drawer_whatsapp_btn: "Chat on WhatsApp", exp_pillar1_title: "Database Administration & DBA", exp_pillar1_desc: "PostgreSQL, MySQL, complex SQL query tuning, and 99.9% continuous availability.", exp_pillar2_title: "Digitalization & ERP/CRM Architecture", exp_pillar2_desc: "Workflow automation, client database management, and operational turnaround reduction.", exp_pillar3_title: "Mission-Critical Systems Support & SLA", exp_pillar3_desc: "Railway hardware infrastructure, network diagnostics, proactive monitoring, and rapid RCA resolution.", contact_whatsapp_label: "WhatsApp (Quick Chat)", contact_phone_label: "Direct Phone",
-                nav_services: "Services",
-                nav_about: "How I Work",
-                nav_projects: "Portfolio",
-                nav_skills: "Skills",
-                nav_experience: "Experience",
-                nav_terminal: "Terminal",
-                nav_contact: "Contact",
-                nav_btn_cv: "CV PDF",
-                btn_print_cv: "Download CV (PDF)",
-
-                // Hero
-                hero_status: "Available for Projects & Collaboration",
-                hero_title: "IT Consultant • Full-Stack Solutions",
-                hero_greeting: "Hi! I'm",
-                hero_focus_label: "What I build:",
-                hero_bio: "I build <strong>scalable web applications, SaaS platforms, and custom CRM systems</strong> using React, Node.js, and SQL databases. I provide <strong>software architecture, process automation, and dedicated IT consulting</strong>, turning your business requirements into secure, high-performance digital solutions running 24/7.",
-                pill_mvp: "MVP & SaaS Development",
-                pill_crm: "Custom CRM & Automations",
-                pill_db: "Database Architecture (SQL)",
-                pill_consulting: "IT Consulting & Support",
-                btn_talk: "Let's Talk on WhatsApp",
-                btn_download_cv: "Download CV (PDF)",
-                btn_view_projects: "View Projects",
-                btn_cli: "Terminal CLI",
-
-                // Profile Card
-                profile_card_role: "IT Consultant & Software Solutions",
-                stat_exp_short: "Years Experience",
-                stat_uptime_short: "Uptime & Reliability",
-                stat_delivery_short: "Custom Solutions",
-
-                // Servicii
-                serv_badge: "End-to-End Solutions",
-                serv_title: "How Can I Help You?",
-                serv_subtitle: "Whether you need a rapid MVP to validate your concept, a scalable SaaS platform, a tailored CRM, or database tuning, I deliver clear, robust technical solutions.",
-                s1_title: "Web Apps, MVP & SaaS Platforms",
-                s1_desc: "From concept to first deployed product (MVP), online stores, or complex SaaS platforms engineered with React and Node.js. Mobile-first, architecturally scalable, and built to convert users.",
-                s1_pt1: "Modern React, Node.js & REST API architecture",
-                s1_pt2: "100% responsive design & blazing fast performance",
-                s1_pt3: "Online payment processing, secure authentication & webhooks",
-
-                s2_title: "Secure Backend & Database Architecture",
-                s2_desc: "The backbone of high-traffic digital products. I design relational schemas (PostgreSQL, MySQL, MS SQL) and secure backend services capable of handling concurrent transactions with high availability and resilience.",
-                s2_pt1: "Relational schema design & data integrity constraints",
-                s2_pt2: "Complex SQL query optimization, structural indexing, and low-latency performance",
-                s2_pt3: "Strict security practices, smart indexing & automated backups",
-
-                s3_title: "Custom CRM & Process Automation",
-                s3_desc: "Eliminate repetitive paperwork and human error. I build custom CRM software for field teams and service contractors, alongside smart document generators and spreadsheet synchronization.",
-                s3_pt1: "Tailored CRM suites (order triage, technician scheduling, field workflows)",
-                s3_pt2: "Automated generation of invoices, technical reports, and dynamic PDFs",
-                s3_pt3: "Automated synchronization between spreadsheets, databases, and third-party APIs",
-
-                s4_title: "IT Consulting, Diagnostics & Maintenance",
-                s4_desc: "Pragmatic, vendor-neutral technology consulting. I help you choose the right software and hardware architectures without bloated budgets, ensuring thorough diagnosis, security, and continuous support.",
-                s4_pt1: "Architecture consulting & technology stack selection",
-                s4_pt2: "Hardware diagnostic, local networks & swift incident resolution",
-                s4_pt3: "Preventive maintenance and dedicated support for 24/7 reliability",
-
-                // Despre Mine / How I Work
-                about_badge: "Vision & Working Methodology",
-                about_title: "How I Work: Zero-Defect Cloud Architecture & Operational ROI",
-                about_p1: "I engineer <strong>enterprise web systems, SaaS platforms, and process automations</strong> designed for continuous availability and near-zero ongoing maintenance costs. My approach eliminates scalability bottlenecks and bloated cloud bills: leveraging modern serverless edge runtimes, distributed persistence, and strictly optimized code.",
-                about_p2: "Across every engagement, whether delivering complex platforms with secure checkout and dispatching or tuning production databases, I prioritize <strong>clarity, Zero-Trust security, and return on investment (ROI)</strong>. No unnecessary jargon — only robust solutions that perform reliably from day one.",
-                h1_title: "Zero-Cost Cloud Architecture",
-                h1_desc: "Serverless edge architectures with zero passive hosting overhead and sub-100ms response latencies.",
-                h2_title: "Zero-Trust Security & ROI",
-                h2_desc: "Cryptographically protected, milestone-driven systems engineered to maximize business time and capital efficiency.",
-                stats_card_title: "Key Performance Indicators",
-                stat_exp_lbl: "Years in IT Systems & Infrastructure",
-                stat_uptime_lbl: "Continuous High Availability on Production DBs",
-                stat_perf_lbl: "SQL Query Performance Tuning & Acceleration",
-                stat_tech_lbl: "Technologies, Languages & DBs Mastered",
-                stats_quote: "“Security, speed, and ease of use are never optional.”",
-
-                // Proiecte
-                proj_badge: "Case Studies & Live Projects",
-                proj_title: "Web Projects & Applications",
-                proj_subtitle: "Here are real-world software solutions built to automate workflows, sell online, and manage service requests in real time.",
-                filter_all: "All",
-                filter_saas: "SaaS & Cloud Apps",
-                filter_ecommerce: "E-Commerce & Live Web",
-                filter_crm: "CRM Systems & B2B",
-                filter_civic: "Civic Tech & Public Platforms",
-                proj1_tag: "Career & Online Resume Builder",
-                proj1_title: "CV Builder Pro & ATS Analyzer (SaaS)",
-                proj1_summary: "An easy-to-use online app that helps you quickly build a clean, modern resume that employers and recruitment systems can read effortlessly. Get instant tips to highlight your experience, customize the layout, and download a ready-to-send PDF from your phone or computer.",
-                proj2_tag: "Online Store & Live Customer Care",
-                proj2_title: "Online Store with Live Chat (Florist)",
-                proj2_summary: "A modern online shop built for a local flower store, designed to turn visitors into loyal customers. Features an intuitive visual catalog, fast mobile ordering, and a live chat where customers can get real-time advice for choosing or customizing bouquets.",
-                proj3_tag: "Platform for Homeowners & Contractors",
-                proj3_title: "Service Management & CRM Tool (Instalbloc)",
-                proj3_status: "Live / Operational",
-                proj3_summary: "An online platform connecting residents and homeowner associations with certified plumbers and electricians. Residents can report an issue right from the building noticeboard (via QR code), receive transparent quotes from verified professionals, and get a warranty for every completed repair.",
-                proj4_tag: "Civic Platform & Community Action",
-                proj4_title: "Civic Platform & Urban Audit (Viziune Urbană Ploiești)",
-                proj4_summary: "A civic platform built for Ploiești residents to report neighborhood issues and building conditions. Citizens can submit photo reports in seconds and track the progress of each case online step by step until resolved, alongside options to support local community initiatives.",
-                proj5_tag: "Personal Website & 3D Exploration",
-                proj5_title: "Tiberiu Portfolio & Universal 3D Engine",
-                proj5_summary: "The website you are browsing right now — built to load instantly on any phone or laptop and provide a clear, accessible experience. Alongside the classic presentation of projects and services, it features an interactive 3D visual mode where you can explore the portfolio in a unique way.",
-                btn_details: "Project Details",
-                proj_cta_text: "Have a project idea or want to optimize an existing workflow?",
-                proj_cta_btn: "Discuss Your Project on WhatsApp",
-
-                // Competențe
-                skills_badge: "Tech Stack & Tooling",
-                skills_title: "Skills & Technologies",
-                skills_subtitle: "A detailed breakdown of my tech stack across frontend development, backend architecture, database administration, and hardware maintenance.",
-                cat_front_title: "Frontend & UI Engineering",
-                cat_front_sub: "Modern, responsive & user-friendly interfaces",
-                cat_back_title: "Backend & Databases",
-                cat_back_sub: "Fast, resilient & scalable server architectures",
-                cat_hw_title: "Hardware, Support & Maintenance",
-                cat_hw_sub: "Operational reliability & infrastructure care",
-                cat_devops_title: "DevOps, OOP & Workflow Tools",
-                cat_devops_sub: "Professional code management & CI/CD",
-                lang_box_title: "Languages Spoken",
-                lang_ro_lvl: "Native",
-                lang_en_lvl: "C1 (Advanced / Professional Fluency)",
-                lang_de_lvl: "B2 (Upper Intermediate)",
-
-                // Experiență
-                exp_badge: "Career Milestones",
-                exp_title: "Experience & Education",
-                exp_subtitle: "A solid track record of enterprise responsibilities backed by academic foundations in computer analysis and management.",
-                exp1_period: "January 2026 – Present",
-                exp1_role: "Database Administrator (DBA)",
-                exp1_d1: "Administer and tune production databases (PostgreSQL, MySQL) for 200+ active users, ensuring high data integrity and continuous availability.",
-                exp1_d2: "Redesigned indexing strategies and optimized complex SQL queries, decreasing average execution latency by 40%.",
-                exp1_d3: "Lead relational schema design for new features, proactive monitoring, and real-time anomaly debugging.",
-                exp2_role: "Assistant Manager & Digitalization Lead",
-                exp2_d1: "Spearheaded digital transformation of internal document workflows for a 50+ person company.",
-                exp2_d2: "Designed an internal task management system that reduced administrative turnaround times by 30%.",
-                exp2_d3: "Negotiated IT maintenance contracts and coordinated vendor partnerships for seamless infrastructure upgrades.",
-                exp3_role: "IT System Technician (Tier 1 & 2)",
-                exp3_d1: "Maintained hardware/software infrastructure for a national railway system supporting 300+ concurrent users.",
-                exp3_d2: "Executed Root Cause Analysis (RCA) on critical failures, cutting mean incident resolution time by 25%.",
-                exp3_d3: "Collaborated directly with software dev teams on systematic bug reporting and critical security patching.",
-                edu1_period: "September 2025 – Present",
-                edu1_title: "Programmer Analyst Studies (Level 5)",
-                edu1_desc: "Core curriculum focused on Object-Oriented Programming (C#, C++), Data Structures & Algorithms, Relational SQL Databases, and Full-Stack Web Architecture (React.js, Node.js).",
-                edu2_title: "Master's & Bachelor's in Management",
-                edu2_desc: "Specialization in Systems Optimization, Performance Management, and Digital Transformation.",
-                exp_summary_badge: "Credentials & Professional Background",
-                exp_summary_title: "Over 5 Years of IT Architecture & System Stability",
-                exp_summary_desc: "From managing production databases (DBA) with 99.9% uptime and supporting national-scale railway systems, to dual academic qualifications (Level 5 Programmer Analyst & Master's in Management). Explore the complete career trajectory and certifications.",
-                btn_open_cv_modal: "View Full Career Timeline & CV",
-                cv_modal_title: "Professional Experience & Academic Credentials",
-                cv_modal_subtitle: "Detailed chronology, production roles, technical responsibilities, and education.",
-                btn_download_cv_modal: "Download Official CV (PDF)",
-
-                // Terminal
-                term_badge: "Interactive Console",
-                term_title: "Terminal CLI v3.0",
-                term_subtitle: "Command-line fan? Type help to explore my profile, or try matrix for a digital rain effect!",
-
-                // Contact
-                contact_badge: "Direct Contact",
-                contact_title: "Let's Work Together!",
-                contact_subtitle: "Have a question, need a website, or want an expert hand with a database or hardware setup? I'm just a click away.",
-                contact_direct_title: "Direct Information",
-                contact_direct_desc: "Message me directly on WhatsApp for a quick response, or send an email. On PC, it opens WhatsApp Web / your mail client, and on mobile, it launches your native apps.",
-                contact_loc_label: "Location & Availability",
-                contact_loc_val: "Ploiesti, Romania / Remote (Worldwide)",
-                contact_social_label: "Profiles & Repositories:",
-                form_title: "Send a Direct Message",
-                form_sub: "Fill out the form below and I will get back to you within 24 hours.",
-                form_name_label: "Your Name",
-                form_email_label: "Email Address",
-                form_type_label: "What is this regarding?",
-                opt_web: "MVP / SaaS Platform / Web Application",
-                opt_auto: "Custom CRM / Process Automation",
-                opt_db: "Database Architecture & SQL Optimization",
-                opt_hw: "IT Consulting & Technical Maintenance",
-                opt_other: "General Inquiry / Custom Project",
-                form_msg_label: "Your Message",
-                btn_send_msg: "Send Message",
-                form_security_notice: "Your information is secure and will never be shared with third parties.",
-
-                // Footer & Modal
-                footer_tagline: "Modern web solutions, dependable databases, and trusted IT maintenance.",
-                footer_rights: "All rights reserved.",
-                footer_privacy: "Privacy & GDPR",
-                privacy_modal_title: "Privacy Policy & GDPR",
-                privacy_modal_subtitle: "Full transparency regarding data security, privacy, and zero-tracking commitment.",
-                privacy_sec1_title: "1. Data Collection via Contact Form",
-                privacy_sec1_text: "Information submitted voluntarily via the contact form (Name, Email Address, and Message) is solely used to process and respond to your technical or business inquiry. Your information is never sold, leased, or shared with third parties, nor is it ever used for unsolicited marketing.",
-                privacy_sec2_title: "2. Zero Tracking Cookies",
-                privacy_sec2_text: "This portfolio respects your privacy and uses zero tracking cookies, third-party advertising scripts, or profiling pixels (no Google Analytics, Meta Pixel, or ad tracking networks). Your browsing experience is completely private and anonymous.",
-                privacy_sec3_title: "3. Strictly Functional Local Storage (localStorage)",
-                privacy_sec3_text: "To ensure a smooth user experience, the website exclusively stores your personal interface preferences locally in your browser (localStorage): selected language (RO/EN) and visual theme. This data remains strictly on your device and is never transmitted to external servers.",
-                privacy_sec4_title: "4. Your Rights & Data Erasure (GDPR)",
-                privacy_sec4_text: "Under the General Data Protection Regulation (GDPR - EU Regulation 2016/679), you have the right to access, rectify, or request the erasure of any submitted messages or contact details. You may request immediate deletion at any time via WhatsApp or the contact form.",
-                btn_view_repo: "View on GitHub",
-                btn_close: "Close",
-                footer_qr: "Scan to share",
-                floating_whatsapp_label: "Chat on WhatsApp",
-                floating_whatsapp_aria: "Chat on WhatsApp - Contact Tiberiu directly"
-            }
+        // Atribute traduse (aria-label, title, alt, placeholder): perechi [RO, EN] din src/data/i18n.js + cardurile de proiect.
+        const attributePairs = buildAttributePairs();
+        const translateAttributes = (lang) => {
+            const map = new Map(attributePairs.map(([ro, en]) => (lang === 'en' ? [ro, en] : [en, ro])));
+            document.querySelectorAll('[aria-label], [title], [alt], [placeholder]').forEach((el) => {
+                ['aria-label', 'title', 'alt', 'placeholder'].forEach((name) => {
+                    const value = el.getAttribute(name);
+                    const replacement = value === null ? undefined : map.get(value);
+                    if (replacement !== undefined) el.setAttribute(name, replacement);
+                });
+            });
         };
 
-        let currentLang = SafeStorage.get('tiberiu_portfolio_lang', 'ro');
+        const setMetaContent = (selector, content) => {
+            const el = document.querySelector(selector);
+            if (el) el.setAttribute('content', content);
+        };
+
+        // Capul paginii urmează limba curentă (pentru partajări și crawlere care rulează JS); HTML-ul static e deja corect per URL.
+        const syncHead = (lang) => {
+            const meta = META[lang];
+            const url = `${SITE_ORIGIN}${LANGUAGE_PATHS[lang]}`;
+            document.title = meta.title;
+            setMetaContent('meta[name="description"]', meta.description);
+            setMetaContent('meta[property="og:title"]', meta.title);
+            setMetaContent('meta[property="og:description"]', meta.shareDescription);
+            setMetaContent('meta[property="og:locale"]', meta.locale);
+            setMetaContent('meta[property="og:url"]', url);
+            setMetaContent('meta[name="twitter:title"]', meta.title);
+            setMetaContent('meta[name="twitter:description"]', meta.shareDescription);
+            setMetaContent('meta[name="twitter:url"]', url);
+            const canonical = document.querySelector('link[rel="canonical"]');
+            if (canonical) canonical.setAttribute('href', url);
+        };
 
         const applyLanguage = (lang) => {
-            if (!translations[lang]) return;
+            if (!Object.hasOwn(translations, lang)) return;
             currentLang = lang;
-            SafeStorage.set('tiberiu_portfolio_lang', lang);
             document.documentElement.setAttribute('lang', lang);
-
-            // Update title
-            document.title = lang === 'ro' 
-                ? "Militaru Tiberiu Nicolae | Consultant IT & Soluții Software Full-Stack" 
-                : "Militaru Tiberiu Nicolae | IT Consultant • Full-Stack Software Solutions";
+            syncHead(lang);
+            translateAttributes(lang);
             const senderNameEl = document.getElementById('senderName');
             if (senderNameEl) senderNameEl.setAttribute('placeholder', lang === 'ro' ? 'Ex: Alexandru Popescu' : 'e.g., Alex Morgan');
             const senderEmailEl = document.getElementById('senderEmail');
@@ -568,8 +198,16 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const toggle = () => {
-            applyLanguage(currentLang === 'ro' ? 'en' : 'ro');
+            const target = currentLang === 'ro' ? 'en' : 'ro';
+            applyLanguage(target);
+            try {
+                window.history.pushState({ lang: target }, '', `${LANGUAGE_PATHS[target]}${window.location.hash}`);
+            } catch (_err) {
+                // pushState indisponibil (ex. file://): limba rămâne schimbată în pagină
+            }
         };
+
+        window.addEventListener('popstate', () => applyLanguage(pathLanguage()));
 
         // Attach event listener
         const toggleBtn = document.getElementById('langToggleBtn');
@@ -919,13 +557,16 @@ document.addEventListener('DOMContentLoaded', () => {
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
         // Visibility pause (battery conservation)
+        let swarmHoldsBackground = false;
         document.addEventListener('visibilitychange', () => {
-            isPaused = document.hidden;
+            // Cât timp universul 3D este activ, fundalul rămâne oprit chiar dacă fila revine în prim-plan.
+            isPaused = document.hidden || swarmHoldsBackground;
             if (!isPaused && !animId) render();
         });
 
         // Swarm Engine pause & resume listeners (prevents dual-canvas GPU thrashing)
         window.addEventListener('swarm:pause-bg', () => {
+            swarmHoldsBackground = true;
             isPaused = true;
             if (animId) {
                 cancelAnimationFrame(animId);
@@ -934,7 +575,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         window.addEventListener('swarm:resume-bg', () => {
-            isPaused = false;
+            swarmHoldsBackground = false;
+            isPaused = document.hidden;
             if (!animId) render();
         });
 
@@ -1511,11 +1153,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     break;
 
                 case 'projects':
-                    printLine('• [CV Builder Pro & ATS Analyzer]: SaaS Serverless, strict CSP without unsafe-inline, zero-trust DOM, Puppeteer anti-SSRF, Stripe webhooks, structured JSON logger', 't-out');
-                    printLine('• [Magazin Online Florărie]: Live chat, WebSockets, decoupled MVC architecture, React storefront', 't-out');
-                    printLine('• [Instalbloc CRM]: Next.js 16 Edge SSR (Cloudflare Workers), PWA Nativ, Cloudflare R2 Media, Turso Cloud DB (LibSQL), Drizzle ORM, Netopia XML (AES-256 IPN), Dispecerat Super-Admin, 4-stage FSM, 96h SLA cron [Status: Live / Operațional pe https://instalbloc.ro]', 't-out');
-                    printLine('• [Viziune Urbană Ploiești]: Civic platform, Next.js 15, TypeScript zero-any, Supabase PostgreSQL & Storage, HMAC timing-safe auth, /status FSM tracker, admin storage & ANAF exports, Gatekeeper', 't-out');
-                    printLine('• [Portofoliu Tiberiu]: Vite, WebGL 1.0 & GLSL Shaders 3D universe, strict CSP, zero inline styling, zero-trust DOM, Gatekeeper, OKF SSOT', 't-out');
+                    PROJECTS.forEach((project) => {
+                        const copy = project[I18nModule.getCurrentLang()];
+                        const note = project.links.private && copy.privateLabel ? ` [${copy.privateLabel}]` : '';
+                        printLine(`• [${copy.title}]: ${copy.stack.join(', ')}${note}`, 't-out');
+                    });
                     const projTarget = document.getElementById('projects');
                     if (typeof projTarget?.scrollIntoView === 'function') projTarget.scrollIntoView({ behavior: 'smooth' });
                     break;
@@ -1791,193 +1433,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const closeBtn = document.getElementById('modalCloseBtn');
         const dismissBtn = document.getElementById('modalDismissBtn');
 
-        const projectData = {
-            proj1: {
-                ro: {
-                    title: "CV Builder Pro & ATS Analyzer (SaaS)",
-                    desc: "Platformă SaaS de redactare CV și analiză ATS în timp real, cu monetizare integrată, randare vectorială PDF pe microservicii serverless și flux complet automatizat.",
-                    architecture: "Frontend Vanilla JS ES6+ decuplat, fără dependențe grele. Arhitectură Cloud Serverless pe Firebase (Hosting, Firestore Live, Firebase Auth) și microservicii Cloud Functions (Node.js 22) cu Puppeteer ranforsat anti-SSRF/XSS. Ranforsat pe standarde Zero-Defect: tranzacții atomice Firestore pe scăderea creditelor pentru eliminarea race condition-urilor de debitare concurentă, barieră de idempotență deterministă Stripe prin registrul dedicat processed_stripe_events, CORS restrâns strict pe origini autorizate, Content Security Policy fără 'unsafe-inline', mutație Zero-Trust DOM via DOMPurify cu RETURN_DOM_FRAGMENT (zero innerHTML), eliminarea completă a stilurilor inline dinamice prin clase BEM, logging structurat JSON cu ID-uri de corelare și barieră mecanică Gatekeeper.",
-                    results: [
-                        "Scor Google PageSpeed 99-100 (Desktop 100/100, Mobile 99/100, CLS 0.005, Accesibilitate WCAG AA 100/100).",
-                        "Arhitectură Serverless auto-scalabilă cu costuri minime de rulare pasivă și cold-start optimizat.",
-                        "Tranzacții atomice Firestore pe balanța de credite, garantând protecție matematică împotriva double-spend-ului și a accesului concurent.",
-                        "Registru tranzacțional de idempotență pentru webhook-urile Stripe (processed_stripe_events) cu protecție împotriva livrărilor repetate.",
-                        "Politici CSP de nivel bancar (zero 'unsafe-inline' în script-src) și mutații DOM sanitizate la nivel de nod prin DOMPurify DocumentFragment.",
-                        "Restricționare strictă a originilor CORS în Cloud Functions (anti-Cross-Origin abuse).",
-                        "Protecție Red-Team Puppeteer anti-SSRF cu blocare acces la metadata cloud (169.254.169.254) și izolare rețea.",
-                        "Sistem de logging forensic JSON (functions.logger) cu correlation ID unificat pentru auditabilitate completă.",
-                        "Barieră mecanică deterministă Gatekeeper și documentație arhitecturală sincronizată în Open Knowledge Format (OKF)."
-                    ]
-                },
-                en: {
-                    title: "CV Builder Pro & ATS Analyzer (SaaS)",
-                    desc: "Production SaaS CV builder and real-time ATS scoring platform featuring serverless vector PDF rendering, integrated subscriptions, and automated workflows.",
-                    architecture: "Decoupled Vanilla JS ES6+ frontend with zero heavy runtime dependencies. Serverless cloud backend on Firebase (Hosting, Firestore Real-time, Firebase Auth) and Node.js 22 Cloud Functions running Puppeteer hardened against SSRF/XSS. Hardened to Zero-Defect standards: atomic Firestore transactions for credit deduction preventing concurrent debit race conditions, deterministic Stripe idempotency ledger with a dedicated processed_stripe_events collection, strict CORS origin gating, strict Content Security Policy without 'unsafe-inline', Zero-Trust DOM mutations via DOMPurify with RETURN_DOM_FRAGMENT (zero innerHTML), complete removal of dynamic inline styling via BEM classes, structured forensic JSON logging with correlation IDs, and mechanical Gatekeeper build barrier.",
-                    results: [
-                        "Google PageSpeed 99-100 score (Desktop 100/100, Mobile 99/100, CLS 0.005, WCAG AA Accessibility 100/100).",
-                        "Self-scaling serverless architecture with near-zero idle maintenance costs and optimized warm starts.",
-                        "Atomic Firestore transactions on user credit balance guaranteeing mathematical protection against double-spending and race conditions.",
-                        "Idempotency ledger for Stripe webhooks (processed_stripe_events) mitigating duplicate event delivery risks.",
-                        "Strict Content Security Policy (no 'unsafe-inline') and DOM mutations sanitized at node level using DOMPurify DocumentFragment.",
-                        "Strict CORS origin allowlisting across all serverless Cloud Function entrypoints.",
-                        "Red-Team Puppeteer hardening with blocked cloud metadata access (169.254.169.254) and network isolation.",
-                        "Structured JSON logging pipeline (functions.logger) with unified correlation IDs for auditability.",
-                        "Deterministic Gatekeeper mechanical build barrier and SSOT architectural governance via Open Knowledge Format (OKF)."
-                    ]
-                },
-                github: "https://github.com/tiberiumilitaru89/cv-builder-ats"
-            },
-            proj2: {
-                ro: {
-                    title: "Magazin Online cu Chat Live (Florărie)",
-                    desc: "Platformă de comerț electronic dedicată unei florării locale, optimizată pentru asistență la comandă în timp real și conversii rapide pe dispozitive mobile.",
-                    architecture: "Arhitectură decuplată MVC cu interfață dinamică React.js și backend Node.js. Comunicare bidirecțională prin WebSockets pentru mesagerie instantanee client-vânzător, validare strictă a datelor la intrare și coș de cumpărături optimizat pentru conexiuni mobile.",
-                    results: [
-                        "Creștere cu 35% a ratei de finalizare a comenzilor datorită asistenței consultative în timp real.",
-                        "Timp de încărcare sub 1.2 secunde pe conexiuni mobile 4G prin bundle optimizat.",
-                        "Panou simplificat de administrare a comenzilor și a sesiunilor de chat pentru operatorul florăriei.",
-                        "Sanitizare Zero-Trust a mesajelor din chat pentru prevenirea oricărei injectări de conținut malițios."
-                    ]
-                },
-                en: {
-                    title: "Online Store with Live Chat (Florist)",
-                    desc: "A bespoke e-commerce platform built for a local flower boutique, where client purchase decisions heavily rely on instant consultation for custom arrangements.",
-                    architecture: "Built on React.js (SPA) with an Express/Node.js backend. Integrated bidirectional WebSockets for zero-latency client-to-seller live messaging, strict request sanitization, and mobile-first checkout.",
-                    results: [
-                        "35% boost in checkout completion rates via instant conversational chat support.",
-                        "Sub-1.2 second load time on standard 4G mobile connections via optimized bundles.",
-                        "Streamlined real-time order and messaging dashboard for shop management.",
-                        "Zero-Trust input sanitization across all live socket streams preventing malicious payload injection."
-                    ]
-                },
-                github: null
-            },
-            proj3: {
-                ro: {
-                    title: "Aplicație CRM & Gestiune Servicii (Instalbloc) — Live / Operațional",
-                    desc: "Platformă enterprise Full-Stack dedicată asociațiilor de proprietari, locatarilor și prestatorilor tehnici autorizați, eliminând timpii morți la intervenții, oferind dispecerat centralizat și gestiune automată a abonamentelor și plăților.",
-                    architecture: "Arhitectură Cloud Zero-Defect pe Next.js 16 Edge SSR rulat pe Cloudflare Workers prin OpenNext (cu @libsql/isomorphic-ws și @aws-sdk izolate extern), suport PWA nativ pentru operare mobilă și offline (sw.js, manifest.json, prompt instalare), persistență distribuită pe Turso Cloud (LibSQL) cu Drizzle ORM, validare Zod și tabelă dedicată audit_logs. Stocare foto în Cloudflare R2 (zero cost egress) cu compresie automată WebP pe client (Canvas API, <200KB). Telemetrie dublă Google Analytics 4 (G-NVLRZGRMGP) & Microsoft Clarity (z6ajzshxok) cu politică CSP strictă bazată pe Nonce criptografic per-request și mascare automată PII în formulare conform GDPR. Digest executiv săptămânal automatizat pe e-mail cu integrare directă Google Analytics Data API prin schimb de token JWT nativ în Edge fără SDK-uri grele. Modul de plăți securizate Netopia XML criptat AES-256/RSA cu webhook IPN (node:crypto), gestiune abonamente lunare și emitere automată de facturi. Arhitectură dual-role cu izolare strictă a Dispeceratului General Super-Admin, telemetrie financiară în timp real, monitorizare deficite prestatori per județ/domeniu (< 3 prestatori), regulă anti-abuz de plafonare la maximum 3 modificări de ofertă cu protecție anti-spoofing pe sesiune, exporturi CSV conforme RFC-4180 cu UTF-8 BOM pentru compatibilitate nativă Excel, profil utilizator cu gestiune abonament și ștergere cont conform GDPR, centru de rapoarte modulare pe email (Resend API), autentificare prin sesiuni HMAC-SHA256 (timingSafeEqual) și coduri OTP CSPRNG, FSM determinist în 4 etape cu fereastră exclusivă de decizie de 6 ore pentru locatari la avariile QR, garanție legală 12 luni cu PV de recepție, dispecerat cron Cloudflare Workers cu 2 declanșatoare native (0 * * * * orar pentru SLA 96h și 0 7 * * 1 lunea la 07:00 UTC pentru digestul săptămânal), digest executiv automatizat cu atașamente duale securizate (export CSV RFC-4180 cu protecție activă anti-injectare CWE-1236 și dashboard HTML interactiv standalone offline cu căutare instantă în client), șablon de email compact <10KB cu fluid tables mobile-first pentru eliminarea completă a trunchierii Gmail (zero clipping) și conformitate WCAG 2.2 AA pe dispozitive mobile.",
-                    results: [
-                        "Scor Google PageSpeed 98-100 (Desktop 99/100, Mobile 98/100) cu optimizare Core Web Vitals (LCP redus la 1.1s, CLS 0, Edge SSR pe Cloudflare Workers cu OpenNext).",
-                        "Status: Live / Operațional în producție pe Cloudflare Workers & Cloudflare R2 (https://instalbloc.ro).",
-                        "Digest executiv automatizat pe Edge Cron (0 7 * * 1) cu atașamente duale securizate: CSV RFC-4180 (apărare CWE-1236) și dashboard HTML interactiv standalone offline.",
-                        "Șablon email compact (<10KB) cu fluid tables mobile-first: elimină 100% trunchierea Gmail ([Message clipped]) și asigură touch targets conforme WCAG 2.2 AA (min 44px).",
-                        "Telemetrie dublă GA4 & Microsoft Clarity cu CSP Nonce per-request și protecție GDPR (anonimizare IP & mascare automată PII).",
-                        "Digest executiv săptămânal automatizat cu extragere date audiență direct din Google Analytics Data API prin Service Account JWT nativ pe Edge.",
-                        "Trasabilitate și conformitate: tabelă dedicată audit_logs în Turso DB pentru jurnalizarea atomară a tuturor evenimentelor critice.",
-                        "Daemon orar autonom pe Cloudflare Edge (0 * * * *) pentru recepție tacită automată la 72h și monitorizare SLA critic la 96h.",
-                        "Garanție de conformitate legală pe 12 luni și Proces-Verbal de Recepție generabil digital pentru fiecare lucrare finalizată.",
-                        "Fereastră exclusivă de 6 ore acordată locatarilor pe sesizările QR de apartament înainte de posibilitatea intervenției administratorului de bloc.",
-                        "Suport PWA nativ complet: offline caching, service worker dedicat, iconițe maskable și flux rapid de instalare pe ecranul principal.",
-                        "Dispecerat General Super-Admin: telemetrie financiară (3 lei/ap.), hartă deficite prestatori pe 41 de județe și rapoarte email modulare.",
-                        "Gestiune financiară completă: abonamente lunare (100 lei prestator), plăți securizate Netopia XML (AES-256/RSA) și facturare automată.",
-                        "Regulă anti-abuz și anti-spoofing: plafonare strictă la maximum 3 modificări de ofertă per solicitare și verificare fermă de sesiune.",
-                        "Exporturi CSV RFC-4180 cu UTF-8 BOM: deschidere directă în Microsoft Excel cu diacritice românești 100% conservate.",
-                        "Pipeline multimedia eficient: compresie WebP nativă pe client (Canvas) și stocare securizată în Cloudflare R2 cu 0 taxe egress și ștergere automată a fișierelor orfane.",
-                        "Barieră mecanică Gatekeeper (ESLint zero warnings, compilare TypeScript strictă) și guvernanță Open Knowledge Format (OKF)."
-                    ]
-                },
-                en: {
-                    title: "Service Management & CRM Tool (Instalbloc) — Live / Operational",
-                    desc: "Enterprise Full-Stack field service platform engineered for property associations, residents, and verified service contractors, eliminating dispatch delays with a unified command center, automated subscriptions, and payment processing.",
-                    architecture: "Cloud Zero-Defect Architecture on Next.js 16 Edge SSR hosted on Cloudflare Workers via OpenNext (with @libsql/isomorphic-ws and @aws-sdk bundled as externals), native PWA support for offline and mobile operation (sw.js, manifest.json, install prompt), distributed persistence on Turso Cloud (LibSQL) with Drizzle ORM, Zod runtime validation, and dedicated audit_logs table. Object media storage on Cloudflare R2 (zero egress fees) with client-side Canvas WebP compression (<200KB). Dual telemetry via Google Analytics 4 (G-NVLRZGRMGP) & Microsoft Clarity (z6ajzshxok) governed by a strict Content Security Policy with per-request cryptographic Nonce and automated GDPR PII masking. Automated weekly executive digest with audience metrics queried directly from the Google Analytics Data API via native Edge JWT exchange without heavy SDK bloat. Secure Netopia XML payment engine with AES-256/RSA encryption and IPN webhook (node:crypto), monthly subscription management, and automated invoicing. Dual-role architecture with strict Super-Admin command center isolation, real-time revenue telemetry, county/trade contractor deficit monitoring (< 3 contractors), anti-spoofing session verification with max-3 offer revisions cap, RFC-4180 CSV exports with UTF-8 BOM, user profile section with subscription management and GDPR deletion, modular email reporting digests via Resend API, cryptographic HMAC-SHA256 sessions with CSPRNG OTP generation, deterministic 4-stage FSM with 6h exclusive resident decision window on QR incidents, 12-month legal guarantee certificate with formal handover report, and Cloudflare Workers scheduled edge cron with dual active triggers (0 * * * * hourly for 96h SLA and 0 7 * * 1 Mondays at 07:00 UTC for executive digest), weekly digest with dual secure attachments (RFC-4180 CSV export with active CWE-1236 injection defense and standalone interactive offline HTML dashboard with instant client-side search), compact mobile-first fluid table email layout (<10KB) completely preventing Gmail clipping, and WCAG 2.2 AA mobile touch target compliance.",
-                    results: [
-                        "Google PageSpeed 98-100 score (Desktop 99/100, Mobile 98/100) with Core Web Vitals optimization (LCP reduced to 1.1s, CLS 0, Edge SSR on Cloudflare Workers via OpenNext).",
-                        "Status: Live & Operational in production on Cloudflare Workers & Cloudflare R2 (https://instalbloc.ro).",
-                        "Automated executive digest on Edge Cron (0 7 * * 1) with dual secure attachments: RFC-4180 CSV (CWE-1236 defense) and standalone interactive offline HTML dashboard.",
-                        "Compact email template (<10KB) with mobile-first fluid tables: 100% immune to Gmail clipping ([Message clipped]) and fully WCAG 2.2 AA compliant (min 44px touch targets).",
-                        "Dual GA4 & Microsoft Clarity telemetry with per-request CSP Nonce and strict GDPR compliance (IP anonymization & automated PII form masking).",
-                        "Automated weekly executive digest with audience analytics pulled directly from Google Analytics Data API via native Edge JWT Service Account exchange.",
-                        "Traceability & compliance: dedicated audit_logs ledger table in Turso DB recording all critical system transitions.",
-                        "Autonomous hourly Cloudflare Edge cron daemon (0 * * * *) enforcing 72h tacit completion and 96h SLA escalation alerts.",
-                        "12-month legal warranty certificate and digital formal handover report generated for each completed job.",
-                        "6-hour exclusive resident decision window on QR apartment incident reports prior to HOA admin assignment.",
-                        "Native PWA implementation: offline caching, dedicated service worker, maskable icons, and mobile home screen installation.",
-                        "Unified Super-Admin Command Center: revenue telemetry (3 RON/unit), 41-county contractor deficit monitoring, and modular email digests.",
-                        "End-to-End Billing: monthly subscription tiers (100 RON/contractor), encrypted Netopia XML checkout (AES-256/RSA), and automated invoices.",
-                        "Anti-Abuse & Anti-Spoofing: strict ceiling of max 3 offer revisions per request and robust cryptographic session authorization.",
-                        "RFC-4180 CSV Exports with UTF-8 BOM: seamless native Excel opening preserving Romanian diacritics without character corruption.",
-                        "Optimized Media Pipeline: client-side WebP compression and secure Cloudflare R2 storage with zero egress fees and automated orphan cleanup.",
-                        "Mechanical Gatekeeper barrier (zero ESLint warnings, strict TypeScript build) and Open Knowledge Format (OKF) governance."
-                    ]
-                },
-                github: "https://github.com/tiberiumilitaru89/instalbloc"
-            },
-            proj4: {
-                ro: {
-                    title: "Viziune Urbană Ploiești — Platformă Civică, Portal Status FSM, Securitate Zero-Trust & Cloud Storage",
-                    desc: "Platformă civică de anvergură pentru municipiul Ploiești, dedicată transparentizării auditurilor tehnice la asociațiile de proprietari, modernizării termoficării și digitalizării fluxurilor comunitare.",
-                    architecture: "Full-Stack pe Next.js 15.5 cu React 19 și TypeScript strict Zero-Any, conectat la Supabase (PostgreSQL & Storage). Include: strat de autentificare server-side pe bază de HMAC-SHA256 cu timingSafeEqual și cookie-uri HttpOnly; validare Fail-Fast a variabilelor de mediu în src/env.ts (Zod) cu eliminarea oricărui fallback nesigur în producție; separare absolută CSS/JS (Zero inline styles) prin clase utilitare Tailwind și fișiere CSS dedicate; Portal Public de Urmărire (/status) cu căutare după număr dosar unic (DOSAR-PH-XXX) și Stepper FSM în 5 pași determiniști; Panou Administrativ complet (/admin) cu 6 module (Asociații, Parteneri Oficiali, Galerie Lucrări, Metrici Globale, Formulare 230, Donații); pipeline securizat de upload imagini în Supabase Storage (validare MIME strictă, 5MB); generator oficial de Fișe de Avizier (A4 Print/PDF cu QR Code); export borderou centralizator ANAF Formular 230 în CSV cu UTF-8 BOM; sliding-window rate limiting pe IP; validare algoritmică a CNP-urilor; capcane invizibile Honeypot; pipeline de email tranzacțional prin Resend API cu DKIM & SPF verificate; barieră mecanică Gatekeeper și documentare OKF.",
-                    results: [
-                        "Scor Google PageSpeed 98-100 (Desktop 99/100, Mobile 98/100) cu optimizare Core Web Vitals (LCP redus la 1.2s, CLS 0, A11y 100/100).",
-                        "Portal public transparent (/status) cu stepper FSM determinist în 5 pași și căutare instantă fără scurgeri PII.",
-                        "Separare absolută CSS/JS (Zero inline styling) garantând conformitatea deplină cu Content Security Policy strictă.",
-                        "Validare Fail-Fast a configurației de mediu (src/env.ts) împiedicând pornirea aplicației cu secrete implicite.",
-                        "Panou de control centralizat cu 6 secțiuni administrative, upload Supabase Storage și generator fișe avizier A4.",
-                        "Securitate de nivel enterprise: sesiuni server HMAC-SHA256 cu timingSafeEqual, protecție împotriva atacurilor side-channel și rate limiting pe IP.",
-                        "Pipeline de email Resend cu livrabilitate maximă garantată prin chei criptografice DKIM & SPF pe domeniu autorizat.",
-                        "Conformitate fiscală ANAF: export nativ de borderou Formular 230 în format CSV cu UTF-8 BOM pentru Excel.",
-                        "Barieră mecanică Gatekeeper (tsc && eslint && next build) cu 0 erori și 0 avertismente."
-                    ]
-                },
-                en: {
-                    title: "Viziune Urbană Ploiești — Civic Platform, FSM Status Tracker, Zero-Trust Security & Cloud Storage",
-                    desc: "Large-scale civic platform engineered for the municipality of Ploiești to modernize technical audits for homeowners associations, drive district heating upgrades, and digitize community governance.",
-                    architecture: "Full-Stack on Next.js 15.5 with React 19 and strict Zero-Any TypeScript, backed by Supabase (PostgreSQL & Storage). Features: server-side HMAC-SHA256 sessions with timingSafeEqual and HttpOnly cookies; Fail-Fast runtime validation of environment variables in src/env.ts (Zod) with zero insecure production fallbacks; absolute CSS/JS decoupling (zero inline styles) via semantic Tailwind utilities and dedicated stylesheets; Public Case Tracking Portal (/status) with unique case search (DOSAR-PH-XXX) and a 5-step deterministic FSM stepper; 6-module Admin Dashboard (/admin); secure direct image upload to Supabase Storage (strict MIME filtering, 5MB ceiling); official A4 noticeboard sheet generator with QR code; collective ANAF Form 230 borderou export in CSV with UTF-8 BOM; IP sliding-window rate limiting; algorithmic CNP verification; Honeypot anti-bot traps; transactional email through Resend API with verified DKIM/SPF keys; mechanical Gatekeeper build barrier, and OKF SSOT governance.",
-                    results: [
-                        "Google PageSpeed 98-100 score (Desktop 99/100, Mobile 98/100) with full Core Web Vitals optimization (LCP reduced to 1.2s, CLS 0, A11y 100/100).",
-                        "Public dossier tracking portal (/status) with a 5-step deterministic FSM stepper and zero PII exposure.",
-                        "Absolute CSS/JS separation (zero inline styling) ensuring complete compliance with strict Content Security Policy.",
-                        "Fail-Fast environment validation (src/env.ts) prohibiting startup with default or unverified credentials.",
-                        "Comprehensive admin suite with 6 operational modules, direct Supabase Storage uploads, and printable A4 noticeboard sheets.",
-                        "Enterprise Zero-Trust security: timing-safe HMAC-SHA256 server sessions, side-channel attack mitigation, and IP rate limiting.",
-                        "Transactional Resend email infrastructure with verified DKIM and SPF records for optimal inbox delivery.",
-                        "Fiscal compliance with official ANAF Form 230 collective borderou generation in native Excel CSV format (UTF-8 BOM).",
-                        "Mechanical Gatekeeper barrier enforcing clean static compilation, linting, and build integrity at all times."
-                    ]
-                },
-                github: "https://github.com/tiberiumilitaru89/viziune-urbana-ploiesti"
-            },
-            proj5: {
-                ro: {
-                    title: "Portofoliu Tiberiu & Universal 3D Engine",
-                    desc: "Platformă web ultra-performantă de prezentare profesională și demonstrare de capabilități tehnice, construită de la zero pe principii de arhitectură Zero-Defect.",
-                    architecture: "Build toolchain Vite cu Vanilla ES6+ și WebGL 1.0 & GLSL Shaders pentru redarea pe GPU a unui univers interactiv de particule reactive cu modul eco adaptiv pe mobil (<18 noduri la redimensionare/rotire). Structurat pe standarde Zero-Defect și WCAG 2.2 AA: scor Google PageSpeed 98-100 și Lighthouse 100/100; ținte tactile calibrate la minim 44x44px pentru toate butoanele, drawer-ul mobil și modalele; atribut HTML inert și capturare de focus pe meniul mobil; unități dinamice de viewport (dvh) și safe-area insets (iOS/Android) pentru prevenirea oricărui layout shift (CLS 0); Content Security Policy strictă fără 'unsafe-inline' în script-src; parsare sigură a template-urilor prin DOMParser eliminând orice folosire de innerHTML nesanitizat; mutații DOM Zero-Trust prin API-uri native (replaceChildren, createTextNode); separare completă CSS/JS fără atribute de stil inline dinamice; terminal CLI interactiv integrat cu sandboxare de comenzi; sistem bilingv complet (RO/EN) prin I18nModule; barieră mecanică Gatekeeper (ESLint zero warnings + Vite build) și guvernanță Open Knowledge Format (OKF).",
-                    results: [
-                        "Scor Google PageSpeed 98-100 (Desktop 99/100, Mobile 98/100) cu optimizare totală Core Web Vitals (LCP 1.1s, CLS 0, INP < 50ms).",
-                        "Scor Google Lighthouse 100/100 pe Accesibilitate, Best Practices și SEO (TBT 0ms, FCP sub 1.2s).",
-                        "Conformitate deplină WCAG 2.2 AA: ținte tactile calibrate la minimum 44x44px pe butoane, modale și drawer mobil.",
-                        "WAI-ARIA Focus Trapping & Inert State: meniul mobil este complet izolat de arborele de accesibilitate când este închis.",
-                        "Stabilitate vizuală prin unități dinamice dvh și safe-area-insets: zero jitter la expandarea barei de adrese din Safari/Chrome.",
-                        "Parsare DOM securizată via DOMParser fără innerHTML vulnerabil în întreaga logică de randare dinamică.",
-                        "Zero stiluri dinamice inline și separare completă conformă cu cele mai rigide standarde CSP.",
-                        "Motor 3D optimizat pe GPU cu WebGL 1.0 & GLSL Shaders capabil de 60 FPS constant pe dispozitive desktop și mobile.",
-                        "Terminal CLI funcțional direct în browser pentru inspecția stack-ului și navigare prin comenzi.",
-                        "Sincronizare bilingvă instantanee (RO/EN) fără refacerea arborelui DOM sau pâlpâire vizuală.",
-                        "Verificare mecanică deterministă la build prin scriptul Gatekeeper (ESLint + Vite) și trasabilitate OKF în .knowledge/."
-                    ]
-                },
-                en: {
-                    title: "Tiberiu Portfolio & Universal 3D Engine",
-                    desc: "Ultra-fast professional engineering portfolio and technical demonstration platform, engineered from scratch adhering to Zero-Defect principles.",
-                    architecture: "Vite build toolchain with Vanilla ES6+ and WebGL 1.0 & GLSL Shaders rendering an interactive GPU-accelerated particle universe featuring orientation-adaptive mobile eco-mode (<18 nodes on resize/orientation change). Hardened to Zero-Defect and WCAG 2.2 AA standards: Google PageSpeed 98-100 and Lighthouse 100/100 scores; minimum 44x44px touch targets across all buttons, mobile drawer, and modals; standard inert HTML attribute and focus trapping on the mobile navigation drawer; dynamic viewport units (dvh) and safe-area insets (iOS/Android) completely preventing mobile layout shifts (CLS 0); strict Content Security Policy without 'unsafe-inline' in script-src; secure DOMParser template parsing eliminating unsanitized innerHTML; Zero-Trust DOM mutations through native APIs (replaceChildren, createTextNode); complete CSS/JS decoupling with zero dynamic inline styles; interactive client-side CLI terminal; full bilingual support (RO/EN) via I18nModule; mechanical Gatekeeper barrier (ESLint zero warnings + Vite build); and Open Knowledge Format (OKF) governance.",
-                    results: [
-                        "Google PageSpeed 98-100 score (Desktop 99/100, Mobile 98/100) with complete Core Web Vitals optimization (LCP 1.1s, CLS 0, INP < 50ms).",
-                        "Google Lighthouse 100/100 score across Accessibility, Best Practices, and SEO (0ms TBT, sub-1.2s FCP).",
-                        "Full WCAG 2.2 AA compliance: all interactive touch targets calibrated to a minimum of 44x44px across buttons, modals, and mobile drawer.",
-                        "WAI-ARIA Focus Trapping & Inert State: mobile drawer is completely isolated from the accessibility tree when inactive.",
-                        "Mobile layout stability via dynamic dvh units and safe-area insets: zero jitter when mobile browser address bars toggle.",
-                        "Hardened DOM parsing via DOMParser with zero vulnerable innerHTML throughout all dynamic UI modules.",
-                        "Zero dynamic inline styling and absolute decoupling adhering to strict CSP standards.",
-                        "GPU-accelerated WebGL 1.0 & GLSL Shaders particle engine delivering sustained 60 FPS across desktop and mobile devices.",
-                        "Interactive browser CLI terminal providing immediate stack inspection and keyboard-driven navigation.",
-                        "Seamless bilingual state switching (RO/EN) without DOM re-instantiation or visual layout shift.",
-                        "Deterministic Gatekeeper verification at build time (ESLint + Vite) and complete architectural traceability via OKF."
-                    ]
-                },
-                github: "https://github.com/tiberiumilitaru89/portofoliu-tiberiu"
-            }
-        };
+        // Sursa unică: src/data/projects.js (aceeași pentru carduri, universul 3D și terminal).
+        const projectData = Object.fromEntries(
+            PROJECTS.map((project) => [
+                project.key,
+                {
+                    ro: { title: project.ro.title, desc: project.ro.desc, architecture: project.ro.architecture, results: project.ro.results },
+                    en: { title: project.en.title, desc: project.en.desc, architecture: project.en.architecture, results: project.en.results },
+                    github: project.links.github
+                }
+            ])
+        );
 
         const createProjectGroup = (iconClass, labelText, content, isEmerald = false) => {
             const group = document.createElement('div');
@@ -2287,6 +1753,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
+        // Accesibilitate: erorile sunt anunțate de cititoarele de ecran și legate de câmpurile lor.
+        [[nameInput, nameError], [emailInput, emailError], [messageInput, messageError]].forEach(([input, error]) => {
+            if (!input || !error) return;
+            error.setAttribute('role', 'alert');
+            error.setAttribute('aria-live', 'polite');
+            if (error.id) input.setAttribute('aria-describedby', error.id);
+        });
+
+        // Serverul ignoră tăcut cererile cu durată > 24 h; plafonăm la 23 h pentru o filă lăsată deschisă.
+        const MAX_REPORTED_FORM_MS = 23 * 60 * 60 * 1000;
+
         const validate = () => {
             let isValid = true;
             const lang = I18nModule.getCurrentLang();
@@ -2315,6 +1792,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 messageError.textContent = "";
             }
 
+            nameInput.setAttribute('aria-invalid', nameError.textContent ? 'true' : 'false');
+            emailInput.setAttribute('aria-invalid', emailError.textContent ? 'true' : 'false');
+            messageInput.setAttribute('aria-invalid', messageError.textContent ? 'true' : 'false');
+            if (!isValid) {
+                const firstInvalid = [nameInput, emailInput, messageInput].find((el) => el.getAttribute('aria-invalid') === 'true');
+                if (firstInvalid) firstInvalid.focus();
+            }
+
             return isValid;
         };
 
@@ -2329,8 +1814,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (honeypot && honeypot.value) {
                 // Silently discard spam bots
                 transitionFormState({ status: 'success', code: 'HONEYPOT_DISCARD' });
-                ToastModule.show("Mesaj transmis!", 'success');
+                ToastModule.show(I18nModule.getCurrentLang() === 'ro' ? "Mesaj transmis!" : "Message sent!", 'success');
                 form.reset();
+                formInitTime = Date.now();
+                transitionFormState({ status: 'idle', code: null });
                 return;
             }
 
@@ -2347,7 +1834,7 @@ document.addEventListener('DOMContentLoaded', () => {
             spinner.className = 'fa-solid fa-spinner fa-spin';
             submitBtn.replaceChildren(spinner, document.createTextNode(lang === 'ro' ? ' Se trimite...' : ' Sending...'));
 
-            const interactionDuration = Date.now() - formInitTime;
+            const interactionDuration = Math.min(Date.now() - formInitTime, MAX_REPORTED_FORM_MS);
 
             const formData = {
                 name: nameInput.value.trim(),

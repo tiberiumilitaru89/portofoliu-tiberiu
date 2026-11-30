@@ -69,25 +69,25 @@ function cleanupRateLimits() {
     if (rateLimitMap.size > 500) {
         const now = Date.now();
         for (const [key, record] of rateLimitMap.entries()) {
-            if (now - record.startTime > RATE_LIMIT_WINDOW_MS) {
+            if (now - record.startTime > (record.windowMs || RATE_LIMIT_WINDOW_MS)) {
                 rateLimitMap.delete(key);
             }
         }
     }
 }
 
-function isMemoryRateLimited(fullKey) {
+function isMemoryRateLimited(fullKey, windowMs = RATE_LIMIT_WINDOW_MS, maxRequests = MAX_REQUESTS_PER_WINDOW) {
     cleanupRateLimits();
 
     const now = Date.now();
     const record = rateLimitMap.get(fullKey);
 
-    if (!record || now - record.startTime > RATE_LIMIT_WINDOW_MS) {
-        rateLimitMap.set(fullKey, { count: 1, startTime: now });
+    if (!record || now - record.startTime > windowMs) {
+        rateLimitMap.set(fullKey, { count: 1, startTime: now, windowMs });
         return false;
     }
 
-    if (record.count >= MAX_REQUESTS_PER_WINDOW) {
+    if (record.count >= maxRequests) {
         return true;
     }
 
@@ -95,7 +95,12 @@ function isMemoryRateLimited(fullKey) {
     return false;
 }
 
-async function isBucketRateLimited(redisKey, fallbackKey) {
+async function isBucketRateLimited(
+    redisKey,
+    fallbackKey,
+    windowSeconds = RATE_LIMIT_WINDOW_SECONDS,
+    maxRequests = MAX_REQUESTS_PER_WINDOW
+) {
     const kvUrl = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').trim();
     const kvToken = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
 
@@ -110,20 +115,20 @@ async function isBucketRateLimited(redisKey, fallbackKey) {
                 },
                 body: JSON.stringify([
                     ['INCR', redisKey],
-                    ['EXPIRE', redisKey, RATE_LIMIT_WINDOW_SECONDS, 'NX']
+                    ['EXPIRE', redisKey, windowSeconds, 'NX']
                 ])
             });
             if (res.ok) {
                 const data = await res.json();
                 const currentCount = Array.isArray(data) && data[0] ? Number(data[0].result) : 1;
-                return currentCount > MAX_REQUESTS_PER_WINDOW;
+                return currentCount > maxRequests;
             }
         } catch (_) {
             // Fallback la in-memory store dacă store-ul distribuit nu răspunde în 1.5s
         }
     }
 
-    return isMemoryRateLimited(fallbackKey);
+    return isMemoryRateLimited(fallbackKey, windowSeconds * 1000, maxRequests);
 }
 
 async function isRateLimited(ip) {
@@ -136,9 +141,50 @@ async function isEmailRateLimited(normalizedEmail) {
     return isBucketRateLimited(`rl:contact:email:${emailHash}`, `email:${emailHash}`);
 }
 
+// Elimină doar etichetele HTML complete (ex. <b>, </script>); un "<" izolat din text ("x < 5") rămâne intact.
+// Ieșirea în email este oricum escapată cu escapeHtml().
+const HTML_TAG_REGEX = /<\/?[a-zA-Z!][^<>]*>/g;
+
+const AUTOREPLY_PER_RECIPIENT_WINDOW_SECONDS = 60 * 60; // un auto-răspuns pe oră pentru aceeași adresă
+const AUTOREPLY_GLOBAL_WINDOW_SECONDS = 24 * 60 * 60;
+const AUTOREPLY_GLOBAL_MAX_PER_DAY = 100;
+
+/**
+ * Auto-răspunsul pleacă la adresa introdusă de vizitator, deci formularul nu trebuie să poată fi folosit
+ * ca releu de email către terți. Limităm per destinatar (1/oră) și global (100/zi); mesajul către
+ * administrator nu este afectat.
+ */
+async function isAutoReplyLimited(normalizedEmail) {
+    const emailHash = createHash('sha256').update(normalizedEmail.toLowerCase()).digest('hex').slice(0, 24);
+    const perRecipient = await isBucketRateLimited(
+        `rl:contact:autoreply:${emailHash}`,
+        `autoreply:${emailHash}`,
+        AUTOREPLY_PER_RECIPIENT_WINDOW_SECONDS,
+        1
+    );
+    if (perRecipient) return true;
+    return isBucketRateLimited(
+        'rl:contact:autoreply:global',
+        'autoreply:global',
+        AUTOREPLY_GLOBAL_WINDOW_SECONDS,
+        AUTOREPLY_GLOBAL_MAX_PER_DAY
+    );
+}
+
 function sanitize(str) {
     if (typeof str !== 'string') return '';
-    return str.replace(/<[^>]*>?/gm, '').replace(/[\r\n\0]+/g, ' ').trim();
+    return str.replace(HTML_TAG_REGEX, '').replace(/[\r\n\0]+/g, ' ').trim();
+}
+
+// Mesajul păstrează rândurile noi (emailul administratorului îl afișează cu white-space: pre-wrap).
+function sanitizeMessage(str) {
+    if (typeof str !== 'string') return '';
+    return str
+        .replace(HTML_TAG_REGEX, '')
+        .replace(/\0/g, '')
+        .replace(/\r\n?/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
 }
 
 function escapeHtml(str) {
@@ -255,7 +301,9 @@ function buildAdminEmailHtml({ name, email, service, message, dateFormatted, cli
 </html>`;
 }
 
-function buildClientEmailHtml({ name, service, dateFormatted }) {
+// Nu repetăm numele introdus de vizitator în auto-răspuns: ar permite inserarea de text arbitrar într-un email
+// trimis de pe domeniul nostru către o terță persoană.
+function buildClientEmailHtml({ service, dateFormatted }) {
     return `<!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -275,7 +323,7 @@ function buildClientEmailHtml({ name, service, dateFormatted }) {
     </div>
     <div style="padding: 24px;">
       <p style="color: #cbd5e1; font-size: 15px; margin-top: 0; line-height: 1.6;">
-        Salut, <strong style="color: #38bdf8;">${escapeHtml(name)}</strong>!
+        Salut!
       </p>
       <p style="color: #94a3b8; font-size: 14px; line-height: 1.6;">
         Îți mulțumesc pentru mesajul transmis și pentru interesul acordat serviciilor mele. Solicitarea ta privind <strong style="color: #22d3ee;">${escapeHtml(service)}</strong> a fost recepționată cu succes.
@@ -534,7 +582,7 @@ export default async function handler(req, res) {
         const rawServiceInput = body.service !== undefined ? body.service : (body.type !== undefined ? body.type : 'General');
         const rawService = typeof rawServiceInput === 'string' ? sanitize(rawServiceInput) : 'General';
         const sanitizedType = ALLOWED_SERVICES.has(rawService) ? rawService : 'General';
-        const sanitizedMessage = sanitize(body.message);
+        const sanitizedMessage = sanitizeMessage(body.message);
 
         if (!sanitizedName || sanitizedName.length < 2 || sanitizedName.length > 100) {
             return sendProblem(res, 400, 'Validation Error', 'Numele trebuie să conțină între 2 și 100 de caractere.', correlationId, [{ name: 'name', reason: 'Lungime între 2 și 100 de caractere.' }]);
@@ -614,9 +662,15 @@ export default async function handler(req, res) {
 
         // 7. Expediere Confirmare Automată Client (Dual-Dispatch Non-Blocant)
         try {
+            if (await isAutoReplyLimited(sanitizedEmail)) {
+                logStructured('warn', 'Client auto-responder skipped by rate limit', correlationId, {
+                    clientEmail: maskEmail(sanitizedEmail)
+                });
+                return res.status(200).json({ success: true, message: 'Mesajul tău a fost transmis cu succes!' });
+            }
+
             const clientSubject = 'Confirmare primire mesaj — Militaru Tiberiu Nicolae';
             const clientEmailHtml = buildClientEmailHtml({
-                name: sanitizedName,
                 service: sanitizedType,
                 dateFormatted
             });
