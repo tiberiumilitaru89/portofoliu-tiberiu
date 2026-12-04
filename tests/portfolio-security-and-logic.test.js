@@ -575,7 +575,8 @@ test('15. [CONTENT-002] Faptele-cheie ale fiecărui proiect există în sursa un
         proj2: ['Astro 7', 'Supabase', 'EuPlătesc', 'AES-256-GCM'],
         proj3: ['Next.js 16', 'Cloudflare', 'Turso', 'Netopia'],
         proj4: ['Next.js 16', 'Supabase', 'HMAC-SHA256', 'Formular 230'],
-        proj6: ['Astro 7', 'Supabase', 'AES-256-GCM', 'WebP']
+        proj6: ['Astro 7', 'Supabase', 'AES-256-GCM', 'WebP'],
+        proj7: ['Next.js 16', 'Supabase', 'Sharp', 'Zod']
     };
     for (const [key, facts] of Object.entries(mustShare)) {
         const project = PROJECTS.find((entry) => entry.key === key);

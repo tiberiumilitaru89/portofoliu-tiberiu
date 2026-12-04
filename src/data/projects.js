@@ -326,7 +326,7 @@ export const PROJECTS = [
     "category": "ecommerce",
     "icon": "fa-store",
     "links": {
-      "live": null,
+      "live": "https://floraria-siati.ro",
       "github": null,
       "private": true
     },
@@ -338,7 +338,7 @@ export const PROJECTS = [
     },
     "ro": {
       "tag": "Magazin Online & Comenzi Florale",
-      "title": "Magazin Online cu Plată Securizată (Florărie)",
+      "title": "Magazin Online cu Plată Securizată (Florăria Siati)",
       "summary": "Magazin online pentru o florărie locală din Ploiești, gândit să transforme vizitatorii în clienți: catalog vizual, comandă cu livrare programată sau ridicare din magazin, plată online sigură și cereri personalizate prin concierge. Include teme vizuale sezoniere și un panou intern pentru gestionarea comenzilor.",
       "tags": [
         "Plată Online Securizată",
@@ -348,7 +348,7 @@ export const PROJECTS = [
       ],
       "nodeDesc": "Magazin online pentru o florărie locală, cu catalog vizual, livrare programată sau ridicare, plată online sigură și panou intern pentru comenzi.",
       "desc": "Platformă de comerț electronic pentru o florărie locală din Ploiești: comandă rapidă de pe mobil, plată online securizată, livrare programată sau ridicare din magazin și cereri personalizate prin concierge.",
-      "badge": "E-Commerce / Retail (Proiect Privat, în pregătire de lansare)",
+      "badge": "E-Commerce / Retail (Live 2026)",
       "challenge": "Comenzile telefonice din perioadele de vârf (1–8 Martie, Valentine’s Day) duceau la blocaje operaționale, iar clienții nu aveau un flux clar pentru livrare programată, ridicare și cereri personalizate.",
       "architecture": "Astro 7 cu randare pe server pe Cloudflare Workers și Supabase (PostgreSQL) cu Row Level Security activat și forțat pe toate tabelele; accesul la date trece prin funcții RPC SECURITY DEFINER cu search_path fixat, iar cheia service_role rămâne exclusiv pe server. Plăți online prin EuPlătesc, cu confirmare server-la-server verificată criptografic; prețurile, cupoanele și totalurile se calculează numai pe server. Date personale criptate AES-256-GCM, sesiune de administrare semnată HMAC cu cotă de încercări în baza de date, Content Security Policy, HSTS și antete de securitate, date structurate JSON-LD pentru SEO, teme vizuale sezoniere și o bară pentru campanii comunitare.",
       "results": [
@@ -356,7 +356,7 @@ export const PROJECTS = [
         "Prețuri, cupoane și totaluri calculate exclusiv pe server; clientul nu poate modifica suma de plată.",
         "Audit intern de securitate și logică fără probleme critice; remedierile au fost aplicate prin migrări SQL versionate.",
         "Teste automate pentru logica de comandă, securitatea API-urilor și SEO.",
-        "Notă: codul sursă și instanța live sunt private (proiect de client), iar site-ul este în pregătire de lansare."
+        "Status: Live în producție (https://floraria-siati.ro); codul sursă este privat (proiect comercial de client)."
       ],
       "stack": [
         "Astro 7 (SSR)",
@@ -369,12 +369,13 @@ export const PROJECTS = [
         "JSON-LD SEO"
       ],
       "detailsAria": "Detalii proiect despre Magazin Florărie",
+      "liveTitle": "Vezi Magazinul Online (Florăria Siati)",
       "privateLabel": "Cod Privat (Client)",
       "privateTitle": "Proiect comercial cu cod proprietar protejat prin acord NDA"
     },
     "en": {
       "tag": "Online Store & Floral Orders",
-      "title": "Online Store with Secure Payment (Florist)",
+      "title": "Online Store with Secure Payment (Floraria Siati)",
       "summary": "Online shop for a local florist in Ploiești, built to turn visitors into customers: visual catalog, ordering with scheduled delivery or in-store pickup, secure online payment and custom requests through a concierge form. Includes seasonal visual themes and an internal dashboard for managing orders.",
       "tags": [
         "Secure Online Payment",
@@ -384,7 +385,7 @@ export const PROJECTS = [
       ],
       "nodeDesc": "Online shop for a local florist with a visual catalog, scheduled delivery or pickup, secure online payment and an internal order dashboard.",
       "desc": "E-commerce platform for a local florist in Ploiești: fast mobile ordering, secure online payment, scheduled delivery or in-store pickup, and custom requests through a concierge form.",
-      "badge": "E-Commerce / Retail (Private Project, pre-launch)",
+      "badge": "E-Commerce / Retail (Live 2026)",
       "challenge": "Phone orders during peak seasons (Valentine’s Day, March 1–8) caused operational bottlenecks, and customers had no clear flow for scheduled delivery, pickup and custom requests.",
       "architecture": "Astro 7 with server-side rendering on Cloudflare Workers and Supabase (PostgreSQL) with Row Level Security enabled and forced on every table; data access goes through SECURITY DEFINER RPC functions with a fixed search_path, and the service_role key stays server-side only. Online payments through EuPlătesc with cryptographically verified server-to-server confirmation; prices, coupons and totals are computed on the server only. Personal data encrypted with AES-256-GCM, an HMAC-signed admin session with a database-backed login attempt quota, Content Security Policy, HSTS and security headers, JSON-LD structured data for SEO, seasonal visual themes and a community-campaign bar.",
       "results": [
@@ -392,7 +393,7 @@ export const PROJECTS = [
         "Prices, coupons and totals are computed on the server only; the customer cannot alter the amount to pay.",
         "Internal security and logic audit with no critical findings; fixes were applied through versioned SQL migrations.",
         "Automated tests cover order logic, API security and SEO.",
-        "Note: source code and the live instance are private (client project), and the site is being prepared for launch."
+        "Status: Live in production (https://floraria-siati.ro); source code is private (commercial client project)."
       ],
       "stack": [
         "Astro 7 (SSR)",
@@ -405,6 +406,7 @@ export const PROJECTS = [
         "JSON-LD SEO"
       ],
       "detailsAria": "Project details: florist online store",
+      "liveTitle": "View Online Store (Floraria Siati)",
       "privateLabel": "Private Code (Client)",
       "privateTitle": "Commercial project with proprietary code protected by an NDA"
     }
@@ -507,7 +509,7 @@ export const PROJECTS = [
     "category": "civic",
     "icon": "fa-seedling",
     "links": {
-      "live": null,
+      "live": "https://scoaladeflori.ro",
       "github": null,
       "private": true
     },
@@ -529,7 +531,7 @@ export const PROJECTS = [
       ],
       "nodeDesc": "Site pentru o școală de design floral și o campanie comunitară: înscriere cu fotografie și chestionar, cod prin email și panou de moderare.",
       "desc": "Site pentru o școală de design floral și o campanie comunitară: înscriere cu fotografie și chestionar, cod prin email, panou de moderare și cereri pentru cursuri.",
-      "badge": "Web App / Campanie Comunitară (2026, în pregătire de lansare)",
+      "badge": "Web App / Campanie Comunitară (2026)",
       "challenge": "Organizatorii aveau nevoie să strângă participări din comunitate (fotografie și răspunsuri la chestionar) într-un mod sigur și conform GDPR, fără conturi pentru participanți, și să le modereze înainte de orice utilizare.",
       "architecture": "Astro 7 cu randare pe server pe Cloudflare Workers, în același proiect Supabase ca magazinul, cu Row Level Security forțat pe tabelele proprii. Fotografiile se validează, se re-codifică în WebP și se stochează într-un bucket privat; datele personale sunt criptate AES-256-GCM, iar codul de participare se trimite numai prin email dintr-o coadă dedicată. Panou de moderare cu sesiune HMAC și cotă de login în baza de date. Content Security Policy strictă (script-src și style-src doar 'self'), COOP/CORP, HSTS; date structurate JSON-LD (Organization, WebSite, Event, Course, Breadcrumb); titluri și descrieri verificate automat pe toate cele 9 pagini publice.",
       "results": [
@@ -537,7 +539,7 @@ export const PROJECTS = [
         "Politică CSP strictă, fără scripturi sau stiluri inline.",
         "Fotografii re-codificate în WebP și păstrate într-un bucket privat, cu moderare înainte de publicare.",
         "SEO tehnic verificat de teste automate: canonical, sitemap, date structurate Event și Course, titluri și descrieri în limitele Google.",
-        "Notă: codul sursă este privat, iar site-ul este în pregătire de lansare."
+        "Status: Live în producție (https://scoaladeflori.ro); codul sursă este privat."
       ],
       "stack": [
         "Astro 7 (SSR)",
@@ -550,8 +552,9 @@ export const PROJECTS = [
         "Coadă email"
       ],
       "detailsAria": "Detalii proiect despre Școala de Flori",
+      "liveTitle": "Vezi Site-ul Online (Școala de Flori)",
       "privateLabel": "Cod Privat",
-      "privateTitle": "Cod privat; site în pregătire de lansare"
+      "privateTitle": "Proiect cu cod sursă privat"
     },
     "en": {
       "tag": "Community Campaign & Courses",
@@ -565,7 +568,7 @@ export const PROJECTS = [
       ],
       "nodeDesc": "Website for a floral design school and a community campaign: photo and survey entry, code by email and a moderation dashboard.",
       "desc": "Website for a floral design school and a community campaign: photo and survey entry, code by email, a moderation dashboard and course enquiries.",
-      "badge": "Web App / Community Campaign (2026, pre-launch)",
+      "badge": "Web App / Community Campaign (2026)",
       "challenge": "Organizers needed to collect community entries (a photo and survey answers) safely and in line with GDPR, without participant accounts, and to moderate them before any use.",
       "architecture": "Astro 7 with server-side rendering on Cloudflare Workers, in the same Supabase project as the shop, with Row Level Security forced on its own tables. Photos are validated, re-encoded to WebP and stored in a private bucket; personal data is encrypted with AES-256-GCM, and the participation code is delivered by email only, from a dedicated queue. Moderation dashboard with an HMAC session and a database-backed login quota. Strict Content Security Policy (script-src and style-src limited to 'self'), COOP/CORP, HSTS; JSON-LD structured data (Organization, WebSite, Event, Course, Breadcrumb); titles and descriptions checked automatically on all 9 public pages.",
       "results": [
@@ -573,7 +576,7 @@ export const PROJECTS = [
         "Strict CSP with no inline scripts or styles.",
         "Photos re-encoded to WebP and kept in a private bucket, with moderation before publication.",
         "Technical SEO verified by automated tests: canonical, sitemap, Event and Course structured data, titles and descriptions within Google limits.",
-        "Note: source code is private, and the site is being prepared for launch."
+        "Status: Live in production (https://scoaladeflori.ro); source code is private."
       ],
       "stack": [
         "Astro 7 (SSR)",
@@ -586,8 +589,99 @@ export const PROJECTS = [
         "Email queue"
       ],
       "detailsAria": "Project details: Școala de Flori",
+      "liveTitle": "View Website (Școala de Flori)",
       "privateLabel": "Private Code",
-      "privateTitle": "Private code; site being prepared for launch"
+      "privateTitle": "Project with private source code"
+    }
+  },
+  {
+    "key": "proj7",
+    "category": "ecommerce",
+    "icon": "fa-palette",
+    "links": {
+      "live": "https://bogdan-costin-georgescu.vercel.app",
+      "github": null,
+      "private": true
+    },
+    "node": {
+      "kind": "approval",
+      "dx": -3.8,
+      "dy": 0.2,
+      "dz": -5.8
+    },
+    "ro": {
+      "tag": "Galerie de Artă & Atelier",
+      "title": "Atelier & Galerie de Artă (Pictor Contemporan)",
+      "summary": "Portofoliu curatorial și galerie online pentru un pictor contemporan: catalog de lucrări filtrabil pe categorii, lupă de inspecție și simulare a tabloului pe perete cu rame și lumină ajustabilă, rezervări directe 48h, oferte de preț și estimator pentru comenzi personalizate.",
+      "tags": [
+        "Simulare pe Perete",
+        "Rezervare Directă 48h",
+        "Comenzi Personalizate",
+        "Panou Administrare"
+      ],
+      "nodeDesc": "Galerie online și atelier de pictură: catalog filtrabil, simulare a tablourilor pe perete, rezervări 48h, oferte de preț și estimator de comenzi personalizate.",
+      "desc": "Platformă web completă pentru un atelier de pictură contemporană: prezentare curatorială White Cube, inspecție detaliată a lucrărilor, achiziție directă prin rezervare atomică 48h sau ofertă de preț, plus estimator interactiv pentru comenzi personalizate cu încărcare de fotografie de referință.",
+      "badge": "Web App / Artă & E-Commerce (2026)",
+      "challenge": "Prezentarea fidelă a lucrărilor originale în ulei pe pânză și gestionarea sigură a rezervărilor, ofertelor de preț, codurilor promoționale și comenzilor personalizate fără procesator de carduri integrat.",
+      "architecture": "Next.js 16 (App Router, Turbopack) cu React 19, TypeScript strict și Tailwind CSS 4, conectat la Supabase (PostgreSQL cu ENABLE și FORCE ROW LEVEL SECURITY pe toate tabelele publice și funcții RPC SECURITY DEFINER cu search_path gol). Pipeline de imagini cu Sharp (validare Magic Bytes, limitInputPixels, conversie WebP, ștergere EXIF și bucket privat pentru referințe). Panou de administrare (/admin) protejat cu cookie __Host-atelier-auth, CSP cu nonce per-request (src/proxy.ts), loguri append-only (audit_logs), protecție anti-SSRF IPv4/IPv6 pe 128 de biți pentru notificări webhook, validare Zod și notificări pe email via Nodemailer.",
+      "results": [
+        "Catalog interactiv cu filtrare după categorie/disponibilitate, lupă de inspecție și simulator pe perete (culori de perete, iluminare caldă și stiluri de ramă).",
+        "Rezervări atomice pe 48 de ore și oferte de preț prin RPC-uri securizate în PostgreSQL, cu blocarea cumulării reducerilor pe Tabloul Lunii.",
+        "Estimator de comenzi personalizate cu upload securizat (max 5 MB, re-codificare WebP prin Sharp) și contract printabil conform Legii 8/1996 (datele CI/CNP rămân strict în browser).",
+        "Panou administrativ izolat cu CSP strict pe bază de nonce, audit_logs append-only, protecție anti-SSRF și teste automate Vitest.",
+        "Status: Live pe Vercel (https://bogdan-costin-georgescu.vercel.app); codul sursă este privat (fără domeniu propriu încă)."
+      ],
+      "stack": [
+        "Next.js 16",
+        "React 19",
+        "TypeScript",
+        "Tailwind CSS 4",
+        "Supabase (PostgreSQL + RLS)",
+        "Sharp (WebP)",
+        "Zod",
+        "Nodemailer"
+      ],
+      "detailsAria": "Detalii proiect despre Atelier și Galerie de Artă",
+      "liveTitle": "Vezi Galerie Online (Vercel)",
+      "privateLabel": "Cod Privat (Client)",
+      "privateTitle": "Cod privat; aplicație găzduită pe Vercel fără domeniu propriu"
+    },
+    "en": {
+      "tag": "Art Gallery & Studio",
+      "title": "Fine Art Studio & Gallery (Contemporary Painter)",
+      "summary": "Curatorial portfolio and online gallery for a contemporary painter: filterable artwork catalog, inspection loupe and interactive wall preview with adjustable frames and lighting, 48-hour direct reservations, price offers and a custom commission estimator.",
+      "tags": [
+        "Wall Room Preview",
+        "48h Direct Reservation",
+        "Custom Commissions",
+        "Admin Dashboard"
+      ],
+      "nodeDesc": "Online gallery and painting studio: filterable catalog, wall preview simulator, 48h reservations, price offers and custom commission estimator.",
+      "desc": "Full-stack web platform for a contemporary painting studio: White Cube curatorial presentation, detailed artwork inspection, direct acquisition via 48-hour atomic reservation or price offer, plus an interactive commission estimator with reference photo upload.",
+      "badge": "Web App / Art & E-Commerce (2026)",
+      "challenge": "Presenting original oil-on-canvas artworks faithfully while safely handling reservations, price offers, promo codes and custom commissions without an on-site card processor.",
+      "architecture": "Next.js 16 (App Router, Turbopack) with React 19, strict TypeScript and Tailwind CSS 4, backed by Supabase (PostgreSQL with ENABLE and FORCE ROW LEVEL SECURITY across all public tables and SECURITY DEFINER RPC functions with empty search_path). Image pipeline powered by Sharp (Magic Bytes checks, limitInputPixels, WebP conversion, EXIF stripping and a private bucket for commission references). Admin console (/admin) protected with __Host-atelier-auth cookie, per-request CSP nonce (src/proxy.ts), append-only audit_logs, 128-bit IPv4/IPv6 anti-SSRF protection for webhook alerts, Zod validation and email notifications via Nodemailer.",
+      "results": [
+        "Interactive catalog with category/availability filters, inspection loupe and wall room simulator (wall colors, warm lighting and frame styles).",
+        "48-hour atomic reservations and price offers enforced by PostgreSQL RPCs, preventing promo code stacking on Artwork of the Month.",
+        "Custom commission estimator with secure photo upload (5 MB max, Sharp WebP re-encoding) and printable contract under Law 8/1996 (optional ID data stays browser-only).",
+        "Hardened admin console with per-request nonce CSP, append-only audit_logs, anti-SSRF webhook guard and automated Vitest coverage.",
+        "Status: Live on Vercel (https://bogdan-costin-georgescu.vercel.app); source code is private (no custom domain yet)."
+      ],
+      "stack": [
+        "Next.js 16",
+        "React 19",
+        "TypeScript",
+        "Tailwind CSS 4",
+        "Supabase (PostgreSQL + RLS)",
+        "Sharp (WebP)",
+        "Zod",
+        "Nodemailer"
+      ],
+      "detailsAria": "Project details: Fine Art Studio and Gallery",
+      "liveTitle": "View Online Gallery (Vercel)",
+      "privateLabel": "Private Code (Client)",
+      "privateTitle": "Private code; hosted on Vercel without a custom domain yet"
     }
   }
 ];

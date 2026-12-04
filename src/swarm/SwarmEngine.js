@@ -520,13 +520,13 @@ const SWARM_CLUSTERS = [
     ro: {
       tab: 'portofoliu',
       title: '04 PORTOFOLIU · PROIECTE & STUDII DE CAZ',
-      subtitle: 'cele 6 proiecte din site · click pe [↗ LIVE] / [↗ GITHUB] / [📋 STUDIU CAZ]',
+      subtitle: `cele ${PROJECTS.length} proiecte din site · click pe [↗ LIVE] / [↗ GITHUB] / [📋 STUDIU CAZ]`,
       nodes: projectNodes('ro')
     },
     en: {
       tab: 'portfolio',
       title: '04 PORTFOLIO · PROJECTS & CASE STUDIES',
-      subtitle: 'the 6 site projects · click [↗ LIVE] / [↗ GITHUB] / [📋 CASE STUDY]',
+      subtitle: `the ${PROJECTS.length} site projects · click [↗ LIVE] / [↗ GITHUB] / [📋 CASE STUDY]`,
       nodes: projectNodes('en')
     }
   },
@@ -1652,6 +1652,8 @@ export class TiberiuSwarmEngine {
     this.harvestedLinks['florărie'] = this.harvestedLinks.proj2;
     this.harvestedLinks['școala de flori'] = this.harvestedLinks.proj6;
     this.harvestedLinks['portofoliu tiberiu'] = this.harvestedLinks.proj5;
+    this.harvestedLinks.pictor = this.harvestedLinks.proj7;
+    this.harvestedLinks.galerie = this.harvestedLinks.proj7;
   }
 
   detectLanguage() {
