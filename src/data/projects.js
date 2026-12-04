@@ -522,7 +522,7 @@ export const PROJECTS = [
     "ro": {
       "tag": "Campanie Comunitară & Cursuri",
       "title": "Școala de Flori & Campania «Inima Comunității Prahovene»",
-      "summary": "Site pentru o școală de design floral din Ploiești și pentru o campanie comunitară în Prahova. Vizitatorii se înscriu cu o fotografie și un scurt chestionar, primesc un cod prin email, iar organizatorii moderează participările dintr-un panou protejat. Include regulamentul campaniei și cererile pentru cursuri.",
+      "summary": "Site pentru o școală de design floral din Ploiești și pentru o campanie comunitară în Prahova. Vizitatorii se înscriu cu o fotografie și un scurt chestionar, organizatorii moderează participările dintr-un panou protejat, iar codul de reducere pleacă prin email după aprobare. Include regulamentul campaniei și cererile pentru cursuri.",
       "tags": [
         "Înscriere cu Fotografie",
         "Cod prin Email",
@@ -533,7 +533,7 @@ export const PROJECTS = [
       "desc": "Site pentru o școală de design floral și o campanie comunitară: înscriere cu fotografie și chestionar, cod prin email, panou de moderare și cereri pentru cursuri.",
       "badge": "Web App / Campanie Comunitară (2026)",
       "challenge": "Organizatorii aveau nevoie să strângă participări din comunitate (fotografie și răspunsuri la chestionar) într-un mod sigur și conform GDPR, fără conturi pentru participanți, și să le modereze înainte de orice utilizare.",
-      "architecture": "Astro 7 cu randare pe server pe Cloudflare Workers, în același proiect Supabase ca magazinul, cu Row Level Security forțat pe tabelele proprii. Fotografiile se validează, se re-codifică în WebP și se stochează într-un bucket privat; datele personale sunt criptate AES-256-GCM, iar codul de participare se trimite numai prin email dintr-o coadă dedicată. Panou de moderare cu sesiune HMAC și cotă de login în baza de date. Content Security Policy strictă (script-src și style-src doar 'self'), COOP/CORP, HSTS; date structurate JSON-LD (Organization, WebSite, Event, Course, Breadcrumb); titluri și descrieri verificate automat pe toate cele 9 pagini publice.",
+      "architecture": "Astro 7 cu randare pe server pe Cloudflare Workers, în același proiect Supabase ca magazinul, cu Row Level Security forțat pe tabelele proprii. Fotografiile se validează, se re-codifică în WebP și se stochează într-un bucket privat; datele personale sunt criptate AES-256-GCM, iar codul de participare se trimite numai prin email dintr-o coadă dedicată, după aprobarea fotografiei de către moderator. Panou de moderare cu sesiune HMAC și cotă de login în baza de date. Content Security Policy strictă (script-src și style-src doar 'self'), COOP/CORP, HSTS; date structurate JSON-LD (Organization, WebSite, Event, Course, Breadcrumb); titluri și descrieri verificate automat pe toate cele 9 pagini publice.",
       "results": [
         "Audit intern de securitate și logică: fără probleme critice sau majore.",
         "Politică CSP strictă, fără scripturi sau stiluri inline.",
@@ -559,7 +559,7 @@ export const PROJECTS = [
     "en": {
       "tag": "Community Campaign & Courses",
       "title": "Flower School & the «Heart of the Prahova Community» Campaign",
-      "summary": "Website for a floral design school in Ploiești and for a community campaign in Prahova. Visitors join with a photo and a short survey, receive a code by email, and organizers moderate entries from a protected dashboard. Includes the campaign rules and course enquiry forms.",
+      "summary": "Website for a floral design school in Ploiești and for a community campaign in Prahova. Visitors join with a photo and a short survey, organizers moderate entries from a protected dashboard, and the discount code is emailed after photo approval. Includes the campaign rules and course enquiry forms.",
       "tags": [
         "Photo Entry",
         "Code by Email",
@@ -570,7 +570,7 @@ export const PROJECTS = [
       "desc": "Website for a floral design school and a community campaign: photo and survey entry, code by email, a moderation dashboard and course enquiries.",
       "badge": "Web App / Community Campaign (2026)",
       "challenge": "Organizers needed to collect community entries (a photo and survey answers) safely and in line with GDPR, without participant accounts, and to moderate them before any use.",
-      "architecture": "Astro 7 with server-side rendering on Cloudflare Workers, in the same Supabase project as the shop, with Row Level Security forced on its own tables. Photos are validated, re-encoded to WebP and stored in a private bucket; personal data is encrypted with AES-256-GCM, and the participation code is delivered by email only, from a dedicated queue. Moderation dashboard with an HMAC session and a database-backed login quota. Strict Content Security Policy (script-src and style-src limited to 'self'), COOP/CORP, HSTS; JSON-LD structured data (Organization, WebSite, Event, Course, Breadcrumb); titles and descriptions checked automatically on all 9 public pages.",
+      "architecture": "Astro 7 with server-side rendering on Cloudflare Workers, in the same Supabase project as the shop, with Row Level Security forced on its own tables. Photos are validated, re-encoded to WebP and stored in a private bucket; personal data is encrypted with AES-256-GCM, and the participation code is delivered by email only, from a dedicated queue, after moderator photo approval. Moderation dashboard with an HMAC session and a database-backed login quota. Strict Content Security Policy (script-src and style-src limited to 'self'), COOP/CORP, HSTS; JSON-LD structured data (Organization, WebSite, Event, Course, Breadcrumb); titles and descriptions checked automatically on all 9 public pages.",
       "results": [
         "Internal security and logic audit: no critical or high-severity findings.",
         "Strict CSP with no inline scripts or styles.",
