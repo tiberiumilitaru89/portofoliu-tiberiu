@@ -10,6 +10,7 @@
 
 import './swarm-engine.css';
 import { PROJECTS } from '../data/projects.js';
+import { mountTurnstile } from '../turnstile.js';
 
 /* ==========================================================================
    1. SINGLE SOURCE OF TRUTH (SSOT): BILINGUAL DATA & DISTANT GALAXIES
@@ -2511,7 +2512,11 @@ export class TiberiuSwarmEngine {
     statusBox.setAttribute('role', 'status');
     statusBox.setAttribute('aria-live', 'polite');
 
-    form.append(fName.wrap, fEmail.wrap, fMsg.wrap, submitBtn, statusBox);
+    const turnstileSlot = document.createElement('div');
+    turnstileSlot.className = 'turnstile-slot';
+    const turnstile = mountTurnstile(turnstileSlot, { language: isRo ? 'ro' : 'en' });
+
+    form.append(fName.wrap, fEmail.wrap, fMsg.wrap, turnstileSlot, submitBtn, statusBox);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2525,13 +2530,21 @@ export class TiberiuSwarmEngine {
         service: 'Mesaj din 3D Swarm Engine',
         message: formattedMessage,
         _formDuration: Math.max(1500, Date.now() - drawerOpenedAt),
-        _gotcha: ''
+        _gotcha: '',
+        _turnstile: turnstile.getToken()
       };
       if (payload.name.length < 2 || !payload.email || rawMessage.length < 10) {
         statusBox.className = 'swarm-form-status is-err';
         statusBox.textContent = isRo
           ? '⚠ Completează numele (min. 2 caractere), emailul și un mesaj de minimum 10 caractere.'
           : '⚠ Enter your name (min. 2 characters), your email and a message of at least 10 characters.';
+        return;
+      }
+      if (!payload._turnstile) {
+        statusBox.className = 'swarm-form-status is-err';
+        statusBox.textContent = isRo
+          ? '⚠ Verificarea anti-bot nu este încă finalizată. Așteaptă o secundă și încearcă din nou.'
+          : '⚠ The anti-bot check is not finished yet. Wait a second and try again.';
         return;
       }
 
@@ -2586,6 +2599,7 @@ export class TiberiuSwarmEngine {
         )}`;
         this.openExternalUrl(mailto);
       } finally {
+        turnstile.reset();
         submitBtn.disabled = false;
         submitBtn.textContent = isRo ? '🚀 TRIMITE MESAJUL ACUM' : '🚀 SEND MESSAGE NOW';
       }

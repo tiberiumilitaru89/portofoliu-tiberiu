@@ -7,6 +7,7 @@
 
 import { buildAttributePairs, LANGUAGE_PATHS, META, normalizeLang, SITE_ORIGIN, translations } from './data/i18n.js';
 import { PROJECTS } from './data/projects.js';
+import { mountTurnstile } from './turnstile.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Non-blocking stylesheet upgrade after initial render (Zero CSP inline handler)
@@ -1731,6 +1732,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let formInitTime = Date.now();
 
+        // Turnstile: widgetul (și scriptul Cloudflare) se încarcă abia la prima interacțiune cu formularul.
+        const turnstileSlot = document.getElementById('turnstileContainer');
+        /** @type {ReturnType<typeof mountTurnstile> | null} */
+        let turnstile = null;
+        const ensureTurnstile = () => {
+            if (!turnstile && turnstileSlot) {
+                turnstile = mountTurnstile(turnstileSlot, { language: document.documentElement.lang || 'auto' });
+            }
+            return turnstile;
+        };
+        form.addEventListener('focusin', ensureTurnstile, { once: true });
+
         /**
          * Algebraic Finite State Machine (FSM) for Contact Form
          * States: 'idle' | 'submitting' | 'success' | 'error'
@@ -1826,6 +1839,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const turnstileToken = ensureTurnstile()?.getToken() ?? '';
+            if (!turnstileToken) {
+                transitionFormState({ status: 'error', code: 'TURNSTILE_PENDING' });
+                ToastModule.show(
+                    I18nModule.getCurrentLang() === 'ro'
+                        ? "Verificarea anti-bot nu este încă finalizată. Așteaptă o secundă și apasă din nou Trimite."
+                        : "The anti-bot check is not finished yet. Wait a second and press Send again.",
+                    'warning',
+                    5000
+                );
+                return;
+            }
+
             transitionFormState({ status: 'submitting', code: null });
             const lang = I18nModule.getCurrentLang();
             const originalBtnContent = Array.from(submitBtn.childNodes).map(n => n.cloneNode(true));
@@ -1855,7 +1881,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ ...formData, _gotcha: honeypot ? honeypot.value : '' })
+                    body: JSON.stringify({ ...formData, _gotcha: honeypot ? honeypot.value : '', _turnstile: turnstileToken })
                 });
 
                 if (response.ok) {
@@ -1911,6 +1937,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     8000
                 );
             } finally {
+                // Tokenul Turnstile este de unică folosință: se reia verificarea după fiecare încercare.
+                turnstile?.reset();
                 submitBtn.disabled = false;
                 submitBtn.replaceChildren(...originalBtnContent);
             }

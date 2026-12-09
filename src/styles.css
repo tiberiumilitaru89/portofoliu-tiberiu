@@ -3097,6 +3097,11 @@ body.modal-open {
 /* ==========================================================================
    19. ZERO INLINE STYLING & ZERO-TRUST UTILITY CLASSES
    ========================================================================== */
+.turnstile-slot {
+    min-height: 65px;
+    margin-bottom: 1rem;
+}
+
 .honeypot-field {
     display: none !important;
 }
