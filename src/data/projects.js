@@ -350,12 +350,13 @@ export const PROJECTS = [
       "desc": "Platformă de comerț electronic pentru o florărie locală din Ploiești: comandă rapidă de pe mobil, plată online securizată, livrare programată sau ridicare din magazin și cereri personalizate prin concierge.",
       "badge": "E-Commerce / Retail (Live 2026)",
       "challenge": "Comenzile telefonice din perioadele de vârf (1–8 Martie, Valentine’s Day) duceau la blocaje operaționale, iar clienții nu aveau un flux clar pentru livrare programată, ridicare și cereri personalizate.",
-      "architecture": "Astro 7 cu randare pe server pe Cloudflare Workers și Supabase (PostgreSQL) cu Row Level Security activat și forțat pe toate tabelele; accesul la date trece prin funcții RPC SECURITY DEFINER cu search_path fixat, iar cheia service_role rămâne exclusiv pe server. Plăți online prin EuPlătesc, cu confirmare server-la-server verificată criptografic; prețurile, cupoanele și totalurile se calculează numai pe server. Date personale criptate AES-256-GCM, sesiune de administrare semnată HMAC cu cotă de încercări în baza de date, Content Security Policy, HSTS și antete de securitate, date structurate JSON-LD pentru SEO, teme vizuale sezoniere și o bară pentru campanii comunitare.",
+      "architecture": "Astro 7 cu randare pe server pe Cloudflare Workers și Supabase (PostgreSQL) cu Row Level Security activat și forțat pe toate tabelele; accesul la date trece prin funcții RPC SECURITY DEFINER cu search_path fixat, iar cheia service_role rămâne exclusiv pe server. Plăți online prin EuPlătesc, cu confirmare server-la-server verificată criptografic și pagină dedicată /comanda/confirmare protejată cu token HMAC-SHA256; prețurile, cupoanele și totalurile se calculează numai pe server. Date personale criptate AES-256-GCM, facturare draft editabilă (/admin/draft-factura) cu validare localitate/județ pentru e-Factura PJ, sesiune de administrare semnată HMAC cu cotă de încercări în baza de date, Content Security Policy, HSTS și antete de securitate, date structurate JSON-LD pentru SEO, teme vizuale sezoniere și o bară dinamică pentru campanii comunitare.",
       "results": [
-        "Flux complet de comandă: coș, livrare programată sau ridicare cu cod personal, plată online și confirmare prin email.",
+        "Flux complet de comandă: coș, livrare programată sau ridicare cu cod personal, plată online, pagină de confirmare în timp real și email tranzacțional.",
         "Prețuri, cupoane și totaluri calculate exclusiv pe server; clientul nu poate modifica suma de plată.",
-        "Audit intern de securitate și logică fără probleme critice; remedierile au fost aplicate prin migrări SQL versionate.",
-        "Teste automate pentru logica de comandă, securitatea API-urilor și SEO.",
+        "Facturare draft editabilă cu reguli canonice de județ/sector pentru e-Factura și integrare pregătită SmartBill SPV.",
+        "Audit intern de securitate și logică fără probleme critice; remedierile au fost aplicate prin migrări SQL versionate (0001–0030).",
+        "Teste automate (823/823) pentru logica de comandă, facturare, securitatea API-urilor și SEO.",
         "Status: Live în producție (https://floraria-siati.ro); codul sursă este privat (proiect comercial de client)."
       ],
       "stack": [
@@ -387,12 +388,13 @@ export const PROJECTS = [
       "desc": "E-commerce platform for a local florist in Ploiești: fast mobile ordering, secure online payment, scheduled delivery or in-store pickup, and custom requests through a concierge form.",
       "badge": "E-Commerce / Retail (Live 2026)",
       "challenge": "Phone orders during peak seasons (Valentine’s Day, March 1–8) caused operational bottlenecks, and customers had no clear flow for scheduled delivery, pickup and custom requests.",
-      "architecture": "Astro 7 with server-side rendering on Cloudflare Workers and Supabase (PostgreSQL) with Row Level Security enabled and forced on every table; data access goes through SECURITY DEFINER RPC functions with a fixed search_path, and the service_role key stays server-side only. Online payments through EuPlătesc with cryptographically verified server-to-server confirmation; prices, coupons and totals are computed on the server only. Personal data encrypted with AES-256-GCM, an HMAC-signed admin session with a database-backed login attempt quota, Content Security Policy, HSTS and security headers, JSON-LD structured data for SEO, seasonal visual themes and a community-campaign bar.",
+      "architecture": "Astro 7 with server-side rendering on Cloudflare Workers and Supabase (PostgreSQL) with Row Level Security enabled and forced on every table; data access goes through SECURITY DEFINER RPC functions with a fixed search_path, and the service_role key stays server-side only. Online payments through EuPlătesc with cryptographically verified server-to-server confirmation and a dedicated /comanda/confirmare page protected by an HMAC-SHA256 token; prices, coupons and totals are computed on the server only. Personal data encrypted with AES-256-GCM, editable draft invoicing (/admin/draft-factura) with canonical city/county validation for e-Factura B2B, an HMAC-signed admin session with a database-backed login attempt quota, Content Security Policy, HSTS and security headers, JSON-LD structured data for SEO, seasonal visual themes and a dynamic community-campaign bar.",
       "results": [
-        "Complete order flow: cart, scheduled delivery or pickup with a personal code, online payment and email confirmation.",
+        "Complete order flow: cart, scheduled delivery or pickup with a personal code, online payment, live confirmation status page and email confirmation.",
         "Prices, coupons and totals are computed on the server only; the customer cannot alter the amount to pay.",
-        "Internal security and logic audit with no critical findings; fixes were applied through versioned SQL migrations.",
-        "Automated tests cover order logic, API security and SEO.",
+        "Editable draft invoicing with canonical county/sector validation for e-Factura and SmartBill SPV readiness.",
+        "Internal security and logic audit with no critical findings; fixes were applied through versioned SQL migrations (0001–0030).",
+        "Automated tests (823/823) cover order logic, invoicing, API security and SEO.",
         "Status: Live in production (https://floraria-siati.ro); source code is private (commercial client project)."
       ],
       "stack": [
