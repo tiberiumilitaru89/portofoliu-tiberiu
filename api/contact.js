@@ -10,6 +10,15 @@ const MIN_HUMAN_INTERACTION_MS = 1200; // Prag minim de interacțiune umană ant
 const MAX_HUMAN_INTERACTION_MS = 24 * 60 * 60 * 1000; // Limită superioară realistă (24h)
 const MAX_PAYLOAD_BYTES = 16384; // 16 KB Denial-of-Wallet guard
 
+// Plafon global pe notificările către administrator (indiferent de IP/email/token): limitează costul și spam-ul
+// chiar dacă un atacator rotește IP-uri, adrese de email și valori `_formDuration`/`_gotcha` controlate de client.
+const ADMIN_NOTIFY_GLOBAL_WINDOW_SECONDS = 60 * 60;
+const ADMIN_NOTIFY_GLOBAL_MAX_PER_HOUR = 30;
+
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const TURNSTILE_VERIFY_TIMEOUT_MS = 3000;
+const TURNSTILE_MAX_TOKEN_LENGTH = 2048; // limita documentată de Cloudflare pentru tokenul Turnstile
+
 const PROD_ALLOWED_ORIGINS = [
     'https://www.tiberiumilitaru.ro',
     'https://tiberiumilitaru.ro'
@@ -31,7 +40,8 @@ const ALLOWED_BODY_KEYS = new Set([
     'type',
     'message',
     '_gotcha',
-    '_formDuration'
+    '_formDuration',
+    '_turnstile'
 ]);
 
 const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -120,8 +130,12 @@ async function isBucketRateLimited(
             });
             if (res.ok) {
                 const data = await res.json();
-                const currentCount = Array.isArray(data) && data[0] ? Number(data[0].result) : 1;
-                return currentCount > maxRequests;
+                const currentCount = Array.isArray(data) && data[0] ? Number(data[0].result) : NaN;
+                // Un răspuns 200 cu `{ error }` (sau fără `result`) dă NaN, iar `NaN > max` este false => cerere nelimitată.
+                // Fail-closed către limiterul in-memory dacă numărătoarea nu este un număr finit.
+                if (Number.isFinite(currentCount)) {
+                    return currentCount > maxRequests;
+                }
             }
         } catch (_) {
             // Fallback la in-memory store dacă store-ul distribuit nu răspunde în 1.5s
@@ -136,9 +150,49 @@ async function isRateLimited(ip) {
     return isBucketRateLimited(`rl:contact:${bucketKey}`, `ip:${bucketKey}`);
 }
 
+const GMAIL_DOMAINS = new Set(['gmail.com', 'googlemail.com']);
+
+/**
+ * Formă canonică a adresei de email folosită EXCLUSIV pentru chei de rate-limit (nu și pentru trimitere):
+ * lowercase, fără sufix `+tag`, iar la gmail.com/googlemail.com fără puncte în partea locală.
+ * Altfel `a@x.ro`, `a+1@x.ro`, `A@x.ro` (sau `a.b@gmail.com` / `ab@googlemail.com`) ocolesc limitele per adresă.
+ * @param {string} email
+ */
+function canonicalizeEmail(email) {
+    const lowered = String(email).trim().toLowerCase();
+    const at = lowered.lastIndexOf('@');
+    if (at < 1) return lowered;
+    let local = lowered.slice(0, at);
+    let domain = lowered.slice(at + 1);
+    const plus = local.indexOf('+');
+    if (plus > 0) local = local.slice(0, plus);
+    if (GMAIL_DOMAINS.has(domain)) {
+        local = local.replace(/\./g, '');
+        domain = 'gmail.com';
+    }
+    return `${local}@${domain}`;
+}
+
+export function __canonicalizeEmail(email) {
+    return canonicalizeEmail(email);
+}
+
+function hashEmailForRateLimit(email) {
+    return createHash('sha256').update(canonicalizeEmail(email)).digest('hex').slice(0, 24);
+}
+
 async function isEmailRateLimited(normalizedEmail) {
-    const emailHash = createHash('sha256').update(normalizedEmail.toLowerCase()).digest('hex').slice(0, 24);
+    const emailHash = hashEmailForRateLimit(normalizedEmail);
     return isBucketRateLimited(`rl:contact:email:${emailHash}`, `email:${emailHash}`);
+}
+
+async function isAdminNotifyGloballyLimited() {
+    return isBucketRateLimited(
+        'rl:contact:admin-notify:global',
+        'admin-notify:global',
+        ADMIN_NOTIFY_GLOBAL_WINDOW_SECONDS,
+        ADMIN_NOTIFY_GLOBAL_MAX_PER_HOUR
+    );
 }
 
 // Elimină doar etichetele HTML complete (ex. <b>, </script>); un "<" izolat din text ("x < 5") rămâne intact.
@@ -155,7 +209,7 @@ const AUTOREPLY_GLOBAL_MAX_PER_DAY = 100;
  * administrator nu este afectat.
  */
 async function isAutoReplyLimited(normalizedEmail) {
-    const emailHash = createHash('sha256').update(normalizedEmail.toLowerCase()).digest('hex').slice(0, 24);
+    const emailHash = hashEmailForRateLimit(normalizedEmail);
     const perRecipient = await isBucketRateLimited(
         `rl:contact:autoreply:${emailHash}`,
         `autoreply:${emailHash}`,
@@ -377,6 +431,38 @@ function buildClientEmailHtml({ service, dateFormatted }) {
 </html>`;
 }
 
+/**
+ * Valoare sigură pentru loguri: valorile controlate de client nu se loghează nelimitat.
+ * @param {unknown} value
+ */
+function safeLogValue(value) {
+    if (typeof value === 'string') return value.length > 100 ? `${value.slice(0, 100)}…` : value;
+    if (typeof value === 'number') return Number.isFinite(value) ? value : 'non-finite-number';
+    return typeof value;
+}
+
+/**
+ * Verifică tokenul Cloudflare Turnstile pe server. Fail-closed: orice eroare, timeout sau răspuns neașteptat = respins.
+ * @param {string} secret
+ * @param {string} token
+ * @returns {Promise<'ok' | 'invalid' | 'unavailable'>}
+ */
+async function verifyTurnstileToken(secret, token) {
+    try {
+        const res = await fetch(TURNSTILE_VERIFY_URL, {
+            method: 'POST',
+            signal: AbortSignal.timeout(TURNSTILE_VERIFY_TIMEOUT_MS),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ secret, response: token })
+        });
+        if (!res.ok) return 'unavailable';
+        const data = await res.json();
+        return data && data.success === true ? 'ok' : 'invalid';
+    } catch (_) {
+        return 'unavailable';
+    }
+}
+
 function sendProblem(res, status, title, detail, correlationId, invalidParams = []) {
     if (typeof res.setHeader === 'function') {
         res.setHeader('Content-Type', 'application/problem+json');
@@ -398,13 +484,22 @@ function sendProblem(res, status, title, detail, correlationId, invalidParams = 
     return res.status(status).json(payload);
 }
 
+/**
+ * IP-ul clientului pentru rate-limit. Pe Vercel se folosește EXCLUSIV `x-vercel-forwarded-for` (setat/suprascris de edge);
+ * `x-forwarded-for` și `x-real-ip` sunt controlabile de client și nu sunt de încredere acolo (fără ele => bucket partajat).
+ * În afara Vercel (dev local/teste) rămâne lanțul de fallback.
+ */
 function resolveClientIp(req) {
     const vercelForwarded = req.headers?.['x-vercel-forwarded-for'];
-    const vercelIp = req.headers?.['x-vercel-ip'];
+    const fromVercel = typeof vercelForwarded === 'string' && vercelForwarded.trim()
+        ? vercelForwarded.split(',')[0].trim()
+        : '';
+    if (process.env.VERCEL) {
+        return fromVercel || 'unknown';
+    }
     const forwarded = req.headers?.['x-forwarded-for'];
     const realIp = req.headers?.['x-real-ip'];
-    return (typeof vercelForwarded === 'string' && vercelForwarded.trim() ? vercelForwarded.split(',')[0].trim() : '')
-        || (typeof vercelIp === 'string' && vercelIp.trim() ? vercelIp.trim() : '')
+    return fromVercel
         || req.socket?.remoteAddress
         || (typeof forwarded === 'string' && forwarded.trim() ? forwarded.split(',')[0].trim() : '')
         || (typeof realIp === 'string' && realIp.trim() ? realIp.trim() : '')
@@ -479,11 +574,11 @@ export default async function handler(req, res) {
         : '';
 
     if (origin && !allowedOrigins.has(origin)) {
-        logStructured('warn', 'Forbidden origin blocked', correlationId, { origin });
+        logStructured('warn', 'Forbidden origin blocked', correlationId, { origin: safeLogValue(origin) });
         return sendProblem(res, 403, 'Forbidden Origin', 'Originea cererii nu este autorizată.', correlationId);
     }
     if (secFetchSite && !ALLOWED_FETCH_SITES.has(secFetchSite)) {
-        logStructured('warn', 'Forbidden cross-site fetch blocked', correlationId, { secFetchSite });
+        logStructured('warn', 'Forbidden cross-site fetch blocked', correlationId, { secFetchSite: safeLogValue(secFetchSite) });
         return sendProblem(res, 403, 'Forbidden Origin', 'Originea cererii nu este autorizată.', correlationId);
     }
     if (origin && allowedOrigins.has(origin) && typeof res.setHeader === 'function') {
@@ -497,13 +592,15 @@ export default async function handler(req, res) {
         return res.status(204).end();
     }
 
-    // 2. Doar cereri POST permise + Origin obligatoriu pe POST
+    // 2. Doar cereri POST permise + Origin obligatoriu pe POST.
+    // `Origin` este doar un control CORS/CSRF pentru browsere; clienții non-browser îl pot falsifica, deci NU este
+    // măsură anti-abuz (aceea sunt Turnstile + rate-limit pe IP/email + plafonul global).
     if (req.method !== 'POST') {
         return sendProblem(res, 405, 'Method Not Allowed', 'Method Not Allowed', correlationId);
     }
 
     if (!origin || !allowedOrigins.has(origin)) {
-        logStructured('warn', 'Missing or disallowed Origin on POST blocked', correlationId, { origin: origin || 'missing' });
+        logStructured('warn', 'Missing or disallowed Origin on POST blocked', correlationId, { origin: origin ? safeLogValue(origin) : 'missing' });
         return sendProblem(res, 403, 'Forbidden Origin', 'Originea cererii nu este autorizată.', correlationId);
     }
 
@@ -524,7 +621,7 @@ export default async function handler(req, res) {
     // 2.2 Denial-of-Wallet Payload Size Guard (max 16 KB pre-parse header + post-parse verify)
     const contentLength = Number(req.headers?.['content-length'] || 0);
     if (Number.isFinite(contentLength) && contentLength > MAX_PAYLOAD_BYTES) {
-        logStructured('warn', 'Payload size limit exceeded', correlationId, { ip: maskIp(clientIp), contentLength });
+        logStructured('warn', 'Payload size limit exceeded', correlationId, { ip: maskIp(clientIp), contentLength: safeLogValue(contentLength) });
         return sendProblem(res, 413, 'Payload Too Large', 'Dimensiunea cererii depășește limita admisă.', correlationId);
     }
 
@@ -561,7 +658,7 @@ export default async function handler(req, res) {
         ) {
             logStructured('warn', 'Bot trapped via invalid or missing submission duration threshold', correlationId, {
                 ip: maskIp(clientIp),
-                durationMs: body._formDuration
+                durationMs: safeLogValue(body._formDuration)
             });
             return res.status(200).json({ success: true, message: 'Mesajul a fost recepționat.' });
         }
@@ -596,25 +693,52 @@ export default async function handler(req, res) {
             return sendProblem(res, 400, 'Validation Error', 'Mesajul trebuie să aibă între 10 și 5000 de caractere.', correlationId, [{ name: 'message', reason: 'Lungime între 10 și 5000 de caractere.' }]);
         }
 
-        // 4.3 Rate limiting secundar per destinatar/email (protecție împotriva flood-ului distribuit multi-IP)
+        // 4.3 Configurare server (fail-closed înainte de orice consum de cotă sau apel extern)
+        const rawKey = process.env.RESEND_API_KEY || process.env.RESENDAPIKEY || '';
+        const apiKey = typeof rawKey === 'string' ? rawKey.trim() : '';
+        const adminRecipient = (process.env.ADMIN_NOTIFICATION_EMAIL || '').trim();
+        const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY || '').trim();
+        const fromEmail = process.env.NOTIFICATION_FROM_EMAIL || 'Militaru Tiberiu Nicolae <contact@tiberiumilitaru.ro>';
+
+        if (!apiKey) {
+            logStructured('error', 'Configuration error: RESEND_API_KEY is missing in environment variables', correlationId);
+            return sendProblem(res, 500, 'Configuration Error', 'Eroare de configurare server. Te rog să mă contactezi direct pe WhatsApp sau email.', correlationId);
+        }
+        if (!adminRecipient || !EMAIL_REGEX.test(adminRecipient)) {
+            logStructured('error', 'Configuration error: ADMIN_NOTIFICATION_EMAIL is missing or invalid', correlationId);
+            return sendProblem(res, 500, 'Configuration Error', 'Eroare de configurare server. Te rog să mă contactezi direct pe WhatsApp sau email.', correlationId);
+        }
+        if (!turnstileSecret) {
+            logStructured('error', 'Configuration error: TURNSTILE_SECRET_KEY is missing in environment variables', correlationId);
+            return sendProblem(res, 500, 'Configuration Error', 'Eroare de configurare server. Te rog să mă contactezi direct pe WhatsApp sau email.', correlationId);
+        }
+
+        // 4.4 Verificare Cloudflare Turnstile (anti-bot real, server-side; `_formDuration`/`_gotcha` sunt doar euristici client)
+        const turnstileToken = body._turnstile;
+        if (typeof turnstileToken !== 'string' || !turnstileToken || turnstileToken.length > TURNSTILE_MAX_TOKEN_LENGTH) {
+            logStructured('warn', 'Turnstile token missing or malformed', correlationId, { ip: maskIp(clientIp), tokenType: safeLogValue(turnstileToken) });
+            return sendProblem(res, 400, 'Validation Error', 'Verificarea anti-bot lipsește sau a expirat. Te rog să reîncerci.', correlationId, [{ name: '_turnstile', reason: 'Token anti-bot lipsă sau invalid.' }]);
+        }
+        const turnstileResult = await verifyTurnstileToken(turnstileSecret, turnstileToken);
+        if (turnstileResult === 'invalid') {
+            logStructured('warn', 'Turnstile verification rejected', correlationId, { ip: maskIp(clientIp) });
+            return sendProblem(res, 400, 'Validation Error', 'Verificarea anti-bot a eșuat. Te rog să reîncerci.', correlationId, [{ name: '_turnstile', reason: 'Token anti-bot lipsă sau invalid.' }]);
+        }
+        if (turnstileResult === 'unavailable') {
+            logStructured('error', 'Turnstile verification unavailable (fail-closed)', correlationId);
+            return sendProblem(res, 503, 'Service Unavailable', 'Verificarea anti-bot este temporar indisponibilă. Te rog să reîncerci sau să mă contactezi direct pe WhatsApp.', correlationId);
+        }
+
+        // 4.5 Rate limiting secundar per destinatar/email canonic (flood distribuit multi-IP, fără bypass prin alias)
         if (await isEmailRateLimited(sanitizedEmail)) {
             logStructured('warn', 'Rate limit exceeded for email', correlationId, { clientEmail: maskEmail(sanitizedEmail) });
             return sendProblem(res, 429, 'Too Many Requests', 'Prea multe cereri pentru această adresă. Te rog să aștepți un minut înainte de a trimite din nou.', correlationId);
         }
 
-        // 5. Configurare variabile Resend API (suportă atât RESEND_API_KEY cât și RESENDAPIKEY)
-        const rawKey = process.env.RESEND_API_KEY || process.env.RESENDAPIKEY || '';
-        const apiKey = typeof rawKey === 'string' ? rawKey.trim() : '';
-        const adminRecipient = process.env.ADMIN_NOTIFICATION_EMAIL || 'tiberiumilitaru89@gmail.com';
-        const fromEmail = process.env.NOTIFICATION_FROM_EMAIL || 'Militaru Tiberiu Nicolae <contact@tiberiumilitaru.ro>';
-
-        if (!process.env.ADMIN_NOTIFICATION_EMAIL) {
-            logStructured('warn', 'Using fallback admin email recipient', correlationId, { recipient: maskEmail(adminRecipient) });
-        }
-
-        if (!apiKey) {
-            logStructured('error', 'Configuration error: RESEND_API_KEY is missing in environment variables', correlationId);
-            return sendProblem(res, 500, 'Configuration Error', 'Eroare de configurare server. Te rog să mă contactezi direct pe WhatsApp sau email.', correlationId);
+        // 4.6 Plafon global pe notificările către administrator, înainte de orice trimitere Resend
+        if (await isAdminNotifyGloballyLimited()) {
+            logStructured('warn', 'Global admin notification cap reached', correlationId, { ip: maskIp(clientIp) });
+            return sendProblem(res, 429, 'Too Many Requests', 'Serviciul primește prea multe mesaje în acest moment. Te rog să încerci mai târziu sau să mă contactezi direct pe WhatsApp.', correlationId);
         }
 
         const dateFormatted = new Date().toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' });

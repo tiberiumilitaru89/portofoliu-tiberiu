@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import contactHandler, { __resetRateLimitMap } from '../api/contact.js';
+import contactHandler, { __canonicalizeEmail, __resetRateLimitMap } from '../api/contact.js';
 import healthzHandler from '../api/healthz.js';
 import { renderPage } from '../build/render-language.js';
 import { buildJsonLd } from '../build/json-ld.js';
@@ -15,6 +15,34 @@ import { PROJECTS } from '../src/data/projects.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
+
+// Mediu de test izolat: fără Upstash real, fără egress; Resend/Turnstile/Upstash sunt simulate prin globalThis.fetch.
+const TURNSTILE_OK = 'ts_valid_token';
+const TURNSTILE_SECRET = 'ts_secret_test';
+process.env.ADMIN_NOTIFICATION_EMAIL = 'admin@exemplu.ro';
+process.env.TURNSTILE_SECRET_KEY = TURNSTILE_SECRET;
+for (const key of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'VERCEL']) {
+    delete process.env[key];
+}
+
+/**
+ * Simulează doar API-ul 3rd-party Cloudflare Turnstile (siteverify); restul cererilor merg către `next`.
+ * @param {(url: any, init?: any) => Promise<Response>} next
+ * @param {{ onTurnstile?: (body: any) => void }} [hooks]
+ */
+function turnstileAware(next, hooks = {}) {
+    return async (url, init) => {
+        if (String(url).startsWith('https://challenges.cloudflare.com/turnstile/v0/siteverify')) {
+            const body = JSON.parse(String(init?.body ?? '{}'));
+            hooks.onTurnstile?.(body);
+            return new Response(
+                JSON.stringify({ success: body.response === TURNSTILE_OK && body.secret === TURNSTILE_SECRET }),
+                { status: 200 }
+            );
+        }
+        return next(url, init);
+    };
+}
 
 function createMockRes() {
     const headers = new Map();
@@ -61,7 +89,7 @@ test('1. [SEC-002] Rate limit pe X-Real-IP: unknown blocheaza a 6-a cerere cu 42
     process.env.RESEND_API_KEY = 're_test_key_123456';
 
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response(JSON.stringify({ id: 'email_test_id' }), { status: 200 });
+    globalThis.fetch = turnstileAware(async () => new Response(JSON.stringify({ id: 'email_test_id' }), { status: 200 }));
 
     try {
         for (let i = 1; i <= 5; i++) {
@@ -77,7 +105,7 @@ test('1. [SEC-002] Rate limit pe X-Real-IP: unknown blocheaza a 6-a cerere cu 42
                     service: 'mvp_saas_web',
                     message: 'Acesta este un mesaj valid pentru testarea rate-limiterului.',
                     _formDuration: 2500,
-                    _gotcha: ''
+                    _gotcha: '', _turnstile: TURNSTILE_OK
                 }
             };
             const res = createMockRes();
@@ -98,7 +126,7 @@ test('1. [SEC-002] Rate limit pe X-Real-IP: unknown blocheaza a 6-a cerere cu 42
                 service: 'mvp_saas_web',
                 message: 'Aceasta a 6-a cerere trebuie blocata de rate limiter.',
                 _formDuration: 2500,
-                _gotcha: ''
+                _gotcha: '', _turnstile: TURNSTILE_OK
             }
         };
         const sixthRes = createMockRes();
@@ -147,10 +175,10 @@ test('3. [SEC-001 & SEC-004] Sanitizarea CRLF in name si fortarea service necuno
 
     const dispatchedPayloads = [];
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async (_url, options) => {
+    globalThis.fetch = turnstileAware(async (_url, options) => {
         dispatchedPayloads.push(JSON.parse(String(options?.body || '{}')));
         return new Response(JSON.stringify({ id: 'email_sanitized_id' }), { status: 200 });
-    };
+    });
 
     try {
         const req = {
@@ -165,7 +193,7 @@ test('3. [SEC-001 & SEC-004] Sanitizarea CRLF in name si fortarea service necuno
                 service: 'URGENT CLICK https://phishing.evil.example/claim',
                 message: 'Mesaj legitim dar cu incercare de injectie in subiect si serviciu.',
                 _formDuration: 2800,
-                _gotcha: ''
+                _gotcha: '', _turnstile: TURNSTILE_OK
             }
         };
         const res = createMockRes();
@@ -190,10 +218,10 @@ test('4. [LOGIC-001] Payload-ul din 3D Swarm Engine (cu _formDuration >= 1200) t
 
     const dispatchedPayloads = [];
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async (_url, options) => {
+    globalThis.fetch = turnstileAware(async (_url, options) => {
         dispatchedPayloads.push(JSON.parse(String(options?.body || '{}')));
         return new Response(JSON.stringify({ id: 'email_swarm_3d_id' }), { status: 200 });
-    };
+    });
 
     try {
         const req = {
@@ -208,7 +236,7 @@ test('4. [LOGIC-001] Payload-ul din 3D Swarm Engine (cu _formDuration >= 1200) t
                 service: 'Mesaj din 3D Swarm Engine',
                 message: '[Subiect: Proiect SaaS]\n\nSalut Tiberiu, trimit acest mesaj din interfata 3D.',
                 _formDuration: 1500,
-                _gotcha: ''
+                _gotcha: '', _turnstile: TURNSTILE_OK
             }
         };
         const res = createMockRes();
@@ -379,7 +407,7 @@ test('10. [SEC-011] Flood distribuit din IP-uri diferite pe acelasi email este b
     process.env.RESEND_API_KEY = 're_test_key_123456';
 
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response(JSON.stringify({ id: 'email_dist_test' }), { status: 200 });
+    globalThis.fetch = turnstileAware(async () => new Response(JSON.stringify({ id: 'email_dist_test' }), { status: 200 }));
 
     try {
         for (let i = 1; i <= 5; i++) {
@@ -395,7 +423,7 @@ test('10. [SEC-011] Flood distribuit din IP-uri diferite pe acelasi email este b
                     service: 'mvp_saas_web',
                     message: 'Cerere valida pentru testarea rate limit-ului per email.',
                     _formDuration: 2500,
-                    _gotcha: ''
+                    _gotcha: '', _turnstile: TURNSTILE_OK
                 }
             };
             const res = createMockRes();
@@ -415,7 +443,7 @@ test('10. [SEC-011] Flood distribuit din IP-uri diferite pe acelasi email este b
                 service: 'mvp_saas_web',
                 message: 'A 6-a cerere de pe alt IP trebuie oprita pe bucket-ul de email.',
                 _formDuration: 2500,
-                _gotcha: ''
+                _gotcha: '', _turnstile: TURNSTILE_OK
             }
         };
         const sixthRes = createMockRes();
@@ -449,18 +477,18 @@ async function submitContact({ ip, email, name, message }) {
     const originalFetch = globalThis.fetch;
     /** @type {Array<{ to: string[], html: string }>} */
     const sent = [];
-    globalThis.fetch = async (_url, init) => {
+    globalThis.fetch = turnstileAware(async (_url, init) => {
         const parsed = JSON.parse(String(init?.body ?? '{}'));
         sent.push({ to: parsed.to, html: parsed.html });
         return new Response(JSON.stringify({ id: 'email_test_id' }), { status: 200 });
-    };
+    });
     try {
         const res = createMockRes();
         await contactHandler(
             {
                 method: 'POST',
                 headers: { 'x-vercel-forwarded-for': ip, origin: 'https://www.tiberiumilitaru.ro' },
-                body: { name, email, service: 'mvp_saas_web', message, _formDuration: 2500, _gotcha: '' }
+                body: { name, email, service: 'mvp_saas_web', message, _formDuration: 2500, _gotcha: '', _turnstile: TURNSTILE_OK }
             },
             res
         );
@@ -735,4 +763,335 @@ test('18. [I18N-002] sitemap-ul listează ambele limbi cu alternate reciproce, l
     const vercel = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'));
     assert.equal(vercel.cleanUrls, true, 'cleanUrls servește en.html la /en');
     assert.equal(vercel.trailingSlash, false, 'canonical /en fără slash final');
+});
+
+/**
+ * Trimite o cerere de contact validă (override-uri per test) și întoarce răspunsul handlerului.
+ * @param {{ ip?: string, email?: string, headers?: Record<string, string>, body?: Record<string, unknown> }} [overrides]
+ */
+async function postContact(overrides = {}) {
+    const res = createMockRes();
+    await contactHandler(
+        {
+            method: 'POST',
+            headers: {
+                origin: 'https://www.tiberiumilitaru.ro',
+                'content-type': 'application/json',
+                'x-vercel-forwarded-for': overrides.ip ?? '203.0.113.9',
+                ...(overrides.headers ?? {})
+            },
+            body: {
+                name: 'Client Test',
+                email: overrides.email ?? 'client@exemplu.ro',
+                service: 'mvp_saas_web',
+                message: 'Mesaj valid pentru testele de regresie ale formularului.',
+                _formDuration: 2500,
+                _gotcha: '',
+                _turnstile: TURNSTILE_OK,
+                ...(overrides.body ?? {})
+            }
+        },
+        res
+    );
+    return res;
+}
+
+/**
+ * Instalează un fetch simulat (Resend + Turnstile) și întoarce lista apelurilor Resend.
+ * @param {{ onOther?: (url: string, init: any) => Promise<Response> | Response | undefined, turnstile?: (body: any) => void }} [opts]
+ */
+function installMockFetch(opts = {}) {
+    const originalFetch = globalThis.fetch;
+    /** @type {Array<{ to: string[], subject: string }>} */
+    const resendCalls = [];
+    globalThis.fetch = turnstileAware(
+        async (url, init) => {
+            const custom = await opts.onOther?.(String(url), init);
+            if (custom) return custom;
+            const parsed = JSON.parse(String(init?.body ?? '{}'));
+            resendCalls.push({ to: parsed.to, subject: parsed.subject });
+            return new Response(JSON.stringify({ id: 'email_test_id' }), { status: 200 });
+        },
+        { onTurnstile: opts.turnstile }
+    );
+    return { resendCalls, restore: () => { globalThis.fetch = originalFetch; } };
+}
+
+test('19. [SEC-001] Canonicalizare email: alias-urile (+tag, puncte gmail, majuscule) nu ocolesc limitele per adresa', async () => {
+    assert.equal(__canonicalizeEmail('A.B+promo@Gmail.com'), 'ab@gmail.com');
+    assert.equal(__canonicalizeEmail('a.b@googlemail.com'), 'ab@gmail.com');
+    assert.equal(__canonicalizeEmail('Nume+tag@Exemplu.RO'), 'nume@exemplu.ro');
+    assert.equal(__canonicalizeEmail('a.b@exemplu.ro'), 'a.b@exemplu.ro', 'punctele se pastreaza in afara gmail');
+
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    const { restore } = installMockFetch();
+    try {
+        const aliases = ['v.ictima@gmail.com', 'victima+1@gmail.com', 'V.Ictima+2@googlemail.com', 'victima@gmail.com', 'vic.tima+x@gmail.com'];
+        for (const [i, alias] of aliases.entries()) {
+            const res = await postContact({ ip: `198.51.100.${40 + i}`, email: alias });
+            assert.equal(res.statusCode, 200, `alias #${i + 1} trebuia acceptat`);
+        }
+        const sixth = await postContact({ ip: '198.51.100.99', email: 'v.i.c.t.i.m.a+6@gmail.com' });
+        assert.equal(sixth.statusCode, 429, 'al 6-lea alias al aceleiasi adrese trebuie oprit');
+    } finally {
+        restore();
+    }
+});
+
+test('20. [SEC-001] Auto-raspunsul nu poate fi declansat a doua oara prin alias catre aceeasi casuta', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    const { resendCalls, restore } = installMockFetch();
+    try {
+        assert.equal((await postContact({ ip: '198.51.100.50', email: 'tinta.reala@gmail.com' })).statusCode, 200);
+        assert.equal((await postContact({ ip: '198.51.100.51', email: 'tintareala+spam@gmail.com' })).statusCode, 200);
+        const toVictim = resendCalls.filter((c) => c.to.some((addr) => addr.includes('tinta')));
+        assert.equal(toVictim.length, 1, 'doar primul mesaj primeste auto-raspuns, aliasul este omis');
+    } finally {
+        restore();
+    }
+});
+
+test('21. [SEC-003] Upstash 200 cu {error} nu produce NaN: se foloseste limiterul in-memory (6-a cerere => 429)', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.UPSTASH_REDIS_REST_URL = 'https://upstash.test.invalid';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'upstash_test_token';
+    let upstashCalls = 0;
+    const { restore } = installMockFetch({
+        onOther: (url) => {
+            if (url.startsWith('https://upstash.test.invalid')) {
+                upstashCalls += 1;
+                return new Response(JSON.stringify([{ error: 'ERR max requests limit exceeded' }, { result: 0 }]), { status: 200 });
+            }
+            return undefined;
+        }
+    });
+    try {
+        for (let i = 1; i <= 5; i++) {
+            const res = await postContact({ ip: '198.51.100.60', email: `nan${i}@exemplu.ro` });
+            assert.equal(res.statusCode, 200, `cererea #${i}`);
+        }
+        const sixth = await postContact({ ip: '198.51.100.60', email: 'nan6@exemplu.ro' });
+        assert.equal(sixth.statusCode, 429, 'NaN nu trebuie sa lase cererile nelimitate');
+        assert.ok(upstashCalls > 0, 'Upstash simulat a fost interogat');
+    } finally {
+        restore();
+        delete process.env.UPSTASH_REDIS_REST_URL;
+        delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    }
+});
+
+test('22. [SEC-006] Fara ADMIN_NOTIFICATION_EMAIL raspunsul este 500 controlat si nu se trimite nimic catre Resend', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    const saved = process.env.ADMIN_NOTIFICATION_EMAIL;
+    delete process.env.ADMIN_NOTIFICATION_EMAIL;
+    const { resendCalls, restore } = installMockFetch();
+    try {
+        const res = await postContact({ ip: '198.51.100.70' });
+        assert.equal(res.statusCode, 500);
+        assert.equal(res.body.title, 'Configuration Error');
+        assert.match(String(res.getHeader('content-type')), /application\/problem\+json/);
+        assert.equal(resendCalls.length, 0);
+        const src = fs.readFileSync(path.join(ROOT_DIR, 'api/contact.js'), 'utf8');
+        assert.ok(!/tiberiumilitaru89/.test(src), 'fara adrese personale hardcodate in api/contact.js');
+    } finally {
+        restore();
+        process.env.ADMIN_NOTIFICATION_EMAIL = saved;
+    }
+});
+
+test('23. [SEC-002] Turnstile: token lipsa/invalid => 400, verificare indisponibila => 503 (fail-closed), secret lipsa => 500; niciun email trimis', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    const { resendCalls, restore } = installMockFetch();
+    try {
+        const missing = await postContact({ ip: '198.51.100.80', email: 'ts1@exemplu.ro', body: { _turnstile: undefined } });
+        assert.equal(missing.statusCode, 400);
+        assert.equal(missing.body.invalid_params?.[0]?.name, '_turnstile');
+
+        const invalid = await postContact({ ip: '198.51.100.81', email: 'ts2@exemplu.ro', body: { _turnstile: 'token_fals' } });
+        assert.equal(invalid.statusCode, 400);
+
+        const tooLong = await postContact({ ip: '198.51.100.82', email: 'ts3@exemplu.ro', body: { _turnstile: 'x'.repeat(3000) } });
+        assert.equal(tooLong.statusCode, 400);
+
+        const nonString = await postContact({ ip: '198.51.100.83', email: 'ts4@exemplu.ro', body: { _turnstile: { $ne: 1 } } });
+        assert.equal(nonString.statusCode, 400);
+
+        assert.equal(resendCalls.length, 0, 'fara token valid nu se trimite nimic');
+    } finally {
+        restore();
+    }
+
+    // Siteverify indisponibil (eroare de retea) => fail-closed
+    const down = installMockFetch({
+        onOther: () => undefined
+    });
+    const wrapped = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+        if (String(url).startsWith('https://challenges.cloudflare.com')) throw new Error('network down');
+        return wrapped(url, init);
+    };
+    try {
+        const res = await postContact({ ip: '198.51.100.84', email: 'ts5@exemplu.ro' });
+        assert.equal(res.statusCode, 503);
+        assert.equal(down.resendCalls.length, 0);
+    } finally {
+        down.restore();
+    }
+
+    // Siteverify cu raspuns HTTP 500 => fail-closed
+    const http500 = installMockFetch();
+    const wrapped500 = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+        if (String(url).startsWith('https://challenges.cloudflare.com')) return new Response('oops', { status: 500 });
+        return wrapped500(url, init);
+    };
+    try {
+        const res = await postContact({ ip: '198.51.100.85', email: 'ts6@exemplu.ro' });
+        assert.equal(res.statusCode, 503);
+        assert.equal(http500.resendCalls.length, 0);
+    } finally {
+        http500.restore();
+    }
+
+    // Secret lipsa => configuratie gresita, nu se ocoleste verificarea
+    const savedSecret = process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.TURNSTILE_SECRET_KEY;
+    const noSecret = installMockFetch();
+    try {
+        const res = await postContact({ ip: '198.51.100.86', email: 'ts7@exemplu.ro' });
+        assert.equal(res.statusCode, 500);
+        assert.equal(noSecret.resendCalls.length, 0);
+    } finally {
+        noSecret.restore();
+        process.env.TURNSTILE_SECRET_KEY = savedSecret;
+    }
+});
+
+test('24. [SEC-002] Turnstile valid: serverul trimite secretul si tokenul catre siteverify si accepta cererea', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    /** @type {any[]} */
+    const verifyBodies = [];
+    const { resendCalls, restore } = installMockFetch({ turnstile: (b) => verifyBodies.push(b) });
+    try {
+        const res = await postContact({ ip: '198.51.100.87', email: 'ts-ok@exemplu.ro' });
+        assert.equal(res.statusCode, 200);
+        assert.equal(verifyBodies.length, 1);
+        assert.deepEqual(verifyBodies[0], { secret: TURNSTILE_SECRET, response: TURNSTILE_OK });
+        assert.ok(resendCalls.some((c) => c.to.includes('admin@exemplu.ro')));
+    } finally {
+        restore();
+    }
+});
+
+test('25. [SEC-002] Plafonul global (30/ora) opreste notificarile catre admin indiferent de IP/email: a 31-a => 429', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    const { resendCalls, restore } = installMockFetch();
+    try {
+        for (let i = 1; i <= 30; i++) {
+            const res = await postContact({ ip: `192.0.2.${i}`, email: `global${i}@exemplu.ro` });
+            assert.equal(res.statusCode, 200, `cererea globala #${i}`);
+        }
+        const adminMailsBefore = resendCalls.filter((c) => c.to.includes('admin@exemplu.ro')).length;
+        assert.equal(adminMailsBefore, 30);
+
+        const over = await postContact({ ip: '192.0.2.200', email: 'global31@exemplu.ro' });
+        assert.equal(over.statusCode, 429);
+        assert.match(String(over.getHeader('content-type')), /application\/problem\+json/);
+        assert.equal(
+            resendCalls.filter((c) => c.to.includes('admin@exemplu.ro')).length,
+            30,
+            'peste plafon nu se mai trimite nicio notificare'
+        );
+    } finally {
+        restore();
+    }
+});
+
+test('26. [SEC-005] Pe Vercel IP-ul vine doar din x-vercel-forwarded-for; x-forwarded-for/x-real-ip rotite nu ocolesc limita', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.VERCEL = '1';
+    const { restore } = installMockFetch();
+    try {
+        for (let i = 1; i <= 5; i++) {
+            const res = await postContact({
+                ip: '198.51.100.110',
+                email: `spoof${i}@exemplu.ro`,
+                headers: { 'x-forwarded-for': `10.0.0.${i}`, 'x-real-ip': `10.1.0.${i}` }
+            });
+            assert.equal(res.statusCode, 200);
+        }
+        const sixth = await postContact({
+            ip: '198.51.100.110',
+            email: 'spoof6@exemplu.ro',
+            headers: { 'x-forwarded-for': '10.0.0.250', 'x-real-ip': '10.1.0.250' }
+        });
+        assert.equal(sixth.statusCode, 429, 'headerele spoofabile nu schimba bucket-ul IP');
+
+        // Fara x-vercel-forwarded-for, headerele spoofabile sunt ignorate => toate cad in bucket-ul partajat
+        __resetRateLimitMap();
+        for (let i = 1; i <= 5; i++) {
+            const res = await postContact({
+                email: `noxvff${i}@exemplu.ro`,
+                headers: { 'x-vercel-forwarded-for': '', 'x-forwarded-for': `10.2.0.${i}` }
+            });
+            assert.equal(res.statusCode, 200);
+        }
+        const sixthShared = await postContact({
+            email: 'noxvff6@exemplu.ro',
+            headers: { 'x-vercel-forwarded-for': '', 'x-forwarded-for': '10.2.0.250' }
+        });
+        assert.equal(sixthShared.statusCode, 429);
+    } finally {
+        restore();
+        delete process.env.VERCEL;
+    }
+});
+
+test('27. [SEC-007] Valorile controlate de client (Origin, _formDuration) sunt trunchiate in loguri', async () => {
+    __resetRateLimitMap();
+    const logged = [];
+    const originalWarn = console.warn;
+    console.warn = (line) => { logged.push(String(line)); };
+    try {
+        const hugeOrigin = `https://${'a'.repeat(5000)}.example.com`;
+        const badOrigin = await postContact({ ip: '198.51.100.120', headers: { origin: hugeOrigin } });
+        assert.equal(badOrigin.statusCode, 403);
+
+        const hugeDuration = 'z'.repeat(5000);
+        const trapped = await postContact({ ip: '198.51.100.121', body: { _formDuration: hugeDuration } });
+        assert.equal(trapped.statusCode, 200);
+
+        assert.ok(logged.length >= 2, 'ambele evenimente au fost logate');
+        for (const line of logged) {
+            assert.ok(line.length < 600, `linia de log trebuie sa fie scurta (are ${line.length})`);
+            assert.ok(!line.includes('a'.repeat(200)) && !line.includes('z'.repeat(200)), 'valoarea bruta nu apare in log');
+        }
+    } finally {
+        console.warn = originalWarn;
+    }
+});
+
+test('28. [SEC-002] CSP permite Cloudflare Turnstile doar pentru script-src si frame-src (fara wildcard, fara unsafe-inline)', () => {
+    const vercelConfig = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'));
+    const globalHeaders = vercelConfig.headers.find((h) => h.source === '/(.*)');
+    const csp = String(globalHeaders.headers.find((h) => h.key === 'Content-Security-Policy').value);
+    const directives = Object.fromEntries(
+        csp.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+            const [name, ...values] = d.split(/\s+/);
+            return [name, values];
+        })
+    );
+    assert.deepEqual(directives['script-src'], ["'self'", 'https://challenges.cloudflare.com']);
+    assert.deepEqual(directives['frame-src'], ['https://challenges.cloudflare.com']);
+    assert.deepEqual(directives['connect-src'], ["'self'"]);
+    assert.ok(!csp.includes("'unsafe-inline'") && !csp.includes("'unsafe-eval'"));
+    assert.ok(!/\*/.test(csp), 'fara wildcard in CSP');
 });

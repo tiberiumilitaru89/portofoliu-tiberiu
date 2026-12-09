@@ -4,6 +4,9 @@
   "description": "Site web de prezentare profesional, modern și bilingv (Română / Engleză), conceput pentru promovarea serviciilor de dezvoltare web, automatizări de procese, administrare baze de date (SQL), consiliere IT și mentenanță hardware & software la cerere.",
   "main": "index.js",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
