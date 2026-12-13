@@ -372,28 +372,26 @@ export function initRingGallery({ getLang, onOpenProject }) {
 
         const fragment = document.createDocumentFragment();
 
-        // Fire radiale de date (ancorate în același container 3D ca cardurile -> se rotesc 1:1 cu site-urile)
-        if (total > 1) {
-            filteredProjects.forEach((project, idx) => {
-                const spoke = document.createElement('div');
-                spoke.className = 'ring-spoke';
-                spoke.setAttribute('data-ring-slot', String(idx));
-                spoke.setAttribute('data-project', project.key);
-                spoke.setAttribute('aria-hidden', 'true');
+        // Fire radiale de date (ancorate în același container 3D ca cardurile -> se rotesc 1:1 cu site-urile, inclusiv la 1 proiect)
+        filteredProjects.forEach((project, idx) => {
+            const spoke = document.createElement('div');
+            spoke.className = 'ring-spoke';
+            spoke.setAttribute('data-ring-slot', String(idx));
+            spoke.setAttribute('data-project', project.key);
+            spoke.setAttribute('aria-hidden', 'true');
 
-                const ribbon = document.createElement('span');
-                ribbon.className = 'ring-spoke-ribbon';
-                const nodeAnchor = document.createElement('span');
-                nodeAnchor.className = 'ring-spoke-node';
-                const packet1 = document.createElement('span');
-                packet1.className = 'ring-spoke-packet ring-spoke-packet-1';
-                const packet2 = document.createElement('span');
-                packet2.className = 'ring-spoke-packet ring-spoke-packet-2';
+            const ribbon = document.createElement('span');
+            ribbon.className = 'ring-spoke-ribbon';
+            const nodeAnchor = document.createElement('span');
+            nodeAnchor.className = 'ring-spoke-node';
+            const packet1 = document.createElement('span');
+            packet1.className = 'ring-spoke-packet ring-spoke-packet-1';
+            const packet2 = document.createElement('span');
+            packet2.className = 'ring-spoke-packet ring-spoke-packet-2';
 
-                spoke.append(ribbon, nodeAnchor, packet1, packet2);
-                fragment.appendChild(spoke);
-            });
-        }
+            spoke.append(ribbon, nodeAnchor, packet1, packet2);
+            fragment.appendChild(spoke);
+        });
 
         filteredProjects.forEach((project, idx) => {
             const copy = project[lang] || project.ro;
@@ -482,6 +480,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
         if (nextBtn) nextBtn.setAttribute('aria-label', ui.nextAria);
 
         currentAngleDeg = -(activeIndex * (360 / Math.max(total, 1)));
+        pendulumPhase = 0;
         applyCarouselRotation(currentAngleDeg, currentAngleDeg, true);
         syncActiveCardHud();
         syncCameraUi();
@@ -526,15 +525,16 @@ export function initRingGallery({ getLang, onOpenProject }) {
         mascot?.pulseReaction();
     };
 
-    // Auto-orbit lent în Vedere de sus (oprit la hover/focus/drag/reduced-motion/hidden)
+    // Auto-orbit lent (sau pendulare ușoară ±15° la 1 proiect) în Vedere de sus (oprit la hover/focus/drag/reduced-motion/hidden)
     let autoOrbitRaf = 0;
     let lastOrbitTime = 0;
+    let pendulumPhase = 0;
 
     const shouldAutoOrbit = () => (
         ringInitialized &&
         currentView === 'ring' &&
         currentCamera === 'top' &&
-        filteredProjects.length > 1 &&
+        filteredProjects.length >= 1 &&
         !isHoveringStage &&
         !isFocusWithinStage &&
         !isDragging &&
@@ -550,12 +550,18 @@ export function initRingGallery({ getLang, onOpenProject }) {
         }
         if (lastOrbitTime > 0) {
             const dtSec = Math.min((ts - lastOrbitTime) / 1000, 0.08);
-            currentAngleDeg -= dtSec * 6.0;
-            applyCarouselRotation(currentAngleDeg, currentAngleDeg, true);
-            const nextIdx = nearestIndexForAngle(currentAngleDeg);
-            if (nextIdx !== activeIndex) {
-                activeIndex = nextIdx;
-                syncActiveCardHud();
+            if (filteredProjects.length === 1) {
+                pendulumPhase += dtSec * 0.9;
+                currentAngleDeg = Math.sin(pendulumPhase) * 15;
+                applyCarouselRotation(currentAngleDeg, currentAngleDeg, true);
+            } else {
+                currentAngleDeg -= dtSec * 6.0;
+                applyCarouselRotation(currentAngleDeg, currentAngleDeg, true);
+                const nextIdx = nearestIndexForAngle(currentAngleDeg);
+                if (nextIdx !== activeIndex) {
+                    activeIndex = nextIdx;
+                    syncActiveCardHud();
+                }
             }
         }
         lastOrbitTime = ts;
@@ -595,7 +601,14 @@ export function initRingGallery({ getLang, onOpenProject }) {
         if (currentCamera === 'panorama') return;
         currentCamera = 'panorama';
         syncCameraUi();
-        goToIndex(nearestIndexForAngle(currentAngleDeg), true);
+        if (filteredProjects.length === 1) {
+            const fromDeg = currentAngleDeg;
+            currentAngleDeg = 0;
+            pendulumPhase = 0;
+            applyCarouselRotation(fromDeg, 0, false);
+        } else {
+            goToIndex(nearestIndexForAngle(currentAngleDeg), true);
+        }
     });
 
     // Prev / Next
@@ -776,7 +789,10 @@ export function initRingGallery({ getLang, onOpenProject }) {
             : PROJECTS.filter((p) => p.category === currentFilter);
         if (filteredProjects.length === 0) filteredProjects = [...PROJECTS];
         activeIndex = 0;
-        if (ringInitialized) renderCards();
+        if (ringInitialized) {
+            renderCards();
+            mascot?.pulseReaction();
+        }
     };
 
     const updateLanguage = (lang) => {

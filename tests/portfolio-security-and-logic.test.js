@@ -1174,7 +1174,7 @@ test('31. [RING-003] Deep-link slugs, RingMascot Strict CSP si carduri clicabile
     }
 });
 
-test('32. [RING-004] Default Inel 3D pe mobil, comutator camera explicit, fara coliziune 1-proiect si spatiere carduri', () => {
+test('32. [RING-004] Default Inel 3D pe mobil, comutator camera explicit, tema completa Atom+Robotel+Fir la 1 proiect si spatiere carduri', () => {
     const ringSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/RingGallery.js'), 'utf8');
     const ringCss = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/ring-gallery.css'), 'utf8');
     const mainCss = fs.readFileSync(path.join(ROOT_DIR, 'src/styles.css'), 'utf8');
@@ -1186,8 +1186,10 @@ test('32. [RING-004] Default Inel 3D pe mobil, comutator camera explicit, fara c
     assert.ok(indexHtml.includes('id="ringGalleryStage" data-camera="top" data-ring-count="7"'), 'stage are atribut initial data-ring-count');
     assert.ok(ringSrc.includes("stage.setAttribute('data-ring-count'"), 'RingGallery sincronizeaza data-ring-count pe stage');
     assert.ok(ringSrc.includes('singleHint') && ringSrc.includes('total <= 1 ? ui.singleHint : ui.dragHint'), 'Hint dedicat pentru filtrul cu 1 proiect');
-    assert.ok(ringCss.includes('.ring-gallery-stage[data-ring-count="1"][data-camera] .ring-mascot-pedestal'), 'Mascota centrala este ascunsa fara override de specificitate la count=1');
-    assert.ok(ringCss.includes('.ring-gallery-stage[data-ring-count="1"] .ring-orbital-halo'), 'Inelele orbitale coboara sub card la count=1');
+    assert.ok(ringSrc.includes('pendulumPhase') && ringSrc.includes('Math.sin(pendulumPhase) * 15'), 'Pendulare usoara +/-15deg in Vedere de sus pentru filtrul cu 1 proiect');
+    assert.ok(ringCss.includes('.ring-gallery-carousel[data-ring-count="1"] .ring-spoke[data-ring-slot="0"]'), 'Fir radial activ conectat la Atom si pentru 1 proiect');
+    assert.ok(ringCss.includes('.ring-gallery-carousel[data-ring-count="1"] .ring-card[data-ring-slot="0"] { transform: rotateY(0deg) translateZ(calc(var(--ring-radius) * 0.62)); }'), 'Cardul unic sta pe orbita, nu in Z=0 peste Atom');
+    assert.ok(!ringCss.includes('.ring-gallery-stage[data-ring-count="1"][data-camera] .ring-mascot-pedestal'), 'Mascota centrala (Atom + Robotel) ramane vizibila pe orice filtru');
     assert.ok(!/@media \(max-width: 768px\)[\s\S]*?\.project-card-media/.test(ringCss), 'project-card-media nu schimba marginile la 768px inainte de padding-ul cardului (480px)');
     assert.ok(/@media \(max-width: 480px\)[\s\S]*?\.project-card-media/.test(ringCss), 'project-card-media se aliniaza cu padding-ul cardului la 480px');
     assert.ok(/\.ring-card-chip\s*\{[\s\S]*?text-overflow:\s*ellipsis/.test(ringCss), 'Chip-urile din cardul 3D nu sunt taiate brusc fara ellipsis');

@@ -202,35 +202,13 @@
     filter: brightness(0.96);
 }
 
-/* Single-project showcase mode (count=1): hide central mascot, prevent Z=0 collision, frame cleanly */
+/* Single-project showcase mode (count=1): card sits on orbit connected to Atom + Cyber-Bot */
 .ring-gallery-stage[data-ring-count="1"] {
     cursor: default;
 }
 
-.ring-gallery-stage[data-ring-count="1"][data-camera] .ring-mascot-pedestal {
-    opacity: 0;
-    visibility: hidden;
-    transform: translateZ(-220px) scale(0.65);
-}
-
-.ring-gallery-stage[data-ring-count="1"][data-camera="top"] .ring-gallery-orbit {
-    transform: translateZ(-90px) rotateX(-14deg) scale(0.94);
-}
-
-.ring-gallery-stage[data-ring-count="1"][data-camera="panorama"] .ring-gallery-orbit {
-    transform: translateZ(0px) rotateX(-2deg) scale(1.02);
-}
-
 .ring-gallery-stage[data-ring-count="1"][data-camera] .ring-card {
     opacity: 1;
-}
-
-.ring-gallery-stage[data-ring-count="1"] .ring-orbital-halo {
-    transform: rotateX(90deg) translateZ(calc(var(--ring-card-h) / -2 - 14px));
-}
-
-.ring-gallery-stage[data-ring-count="1"] .ring-orbital-halo-outer {
-    transform: rotateX(90deg) translateZ(calc(var(--ring-card-h) / -2 - 20px));
 }
 
 /* Central 3D Stack: Atom Base + Vertical Data Conduit + Floating Cyber-Bot */
@@ -441,6 +419,7 @@
 .ring-gallery-carousel[data-ring-count="4"] { --spoke-len: calc(var(--ring-radius) * 0.85); }
 .ring-gallery-carousel[data-ring-count="3"] { --spoke-len: calc(var(--ring-radius) * 0.72); }
 .ring-gallery-carousel[data-ring-count="2"] { --spoke-len: calc(var(--ring-radius) * 0.62); }
+.ring-gallery-carousel[data-ring-count="1"] { --spoke-len: calc(var(--ring-radius) * 0.62); }
 
 .ring-spoke {
     position: absolute;
@@ -586,6 +565,8 @@
 .ring-gallery-carousel[data-ring-count="2"] .ring-spoke[data-ring-slot="0"] { transform: translateY(134px) rotateY(-90deg); }
 .ring-gallery-carousel[data-ring-count="2"] .ring-spoke[data-ring-slot="1"] { transform: translateY(134px) rotateY(90deg); }
 
+.ring-gallery-carousel[data-ring-count="1"] .ring-spoke[data-ring-slot="0"] { transform: translateY(134px) rotateY(-90deg); }
+
 [data-theme="light"] .ring-spoke {
     background: linear-gradient(90deg, rgba(2, 132, 199, 0.72) 0%, rgba(109, 40, 217, 0.45) 60%, rgba(2, 132, 199, 0.3) 100%);
 }
@@ -711,7 +692,7 @@
 .ring-gallery-carousel[data-ring-count="2"] .ring-card[data-ring-slot="0"] { transform: rotateY(0deg) translateZ(calc(var(--ring-radius) * 0.62)); }
 .ring-gallery-carousel[data-ring-count="2"] .ring-card[data-ring-slot="1"] { transform: rotateY(180deg) translateZ(calc(var(--ring-radius) * 0.62)); }
 
-.ring-gallery-carousel[data-ring-count="1"] .ring-card[data-ring-slot="0"] { transform: rotateY(0deg) translateZ(0px); }
+.ring-gallery-carousel[data-ring-count="1"] .ring-card[data-ring-slot="0"] { transform: rotateY(0deg) translateZ(calc(var(--ring-radius) * 0.62)); }
 
 /* Card Visual Preview (Hybrid: Browser Mockup + Optional WebP — Visual-First) */
 .ring-card-preview {
@@ -1310,19 +1291,11 @@
     }
 
     .ring-gallery-stage[data-camera="top"] .ring-mascot-pedestal {
-        transform: translateY(-14px) rotateX(38deg) scale(0.62);
+        transform: translateY(-16px) rotateX(38deg) scale(0.68);
     }
 
     .ring-gallery-stage[data-camera="panorama"] .ring-mascot-pedestal {
-        transform: translateY(8px) rotateX(4deg) scale(0.56);
-    }
-
-    .ring-gallery-stage[data-ring-count="1"][data-camera="top"] .ring-gallery-orbit {
-        transform: translateZ(-40px) rotateX(-10deg) scale(0.96);
-    }
-
-    .ring-gallery-stage[data-ring-count="1"][data-camera="panorama"] .ring-gallery-orbit {
-        transform: translateZ(0px) rotateX(-2deg) scale(1);
+        transform: translateY(8px) rotateX(4deg) scale(0.62);
     }
 
     .ring-card-preview {
