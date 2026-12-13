@@ -87,7 +87,8 @@ export function translateAttributes(html, lang) {
     /** @type {Map<string, string>} */
     const map = new Map(pairs.map(([ro, en]) => (lang === 'en' ? [ro, en] : [en, ro])));
     return html.replace(/\b(aria-label|title|alt|placeholder)="([^"]*)"/g, (whole, name, value) => {
-        const replacement = map.get(value);
+        const unescaped = value.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<');
+        const replacement = map.get(value) ?? map.get(unescaped);
         return replacement === undefined ? whole : `${name}="${escapeAttribute(replacement)}"`;
     });
 }
@@ -145,7 +146,7 @@ export function renderPage(html, lang) {
         .replace('<!-- @@PROJECT_CARDS@@ -->', () => renderProjectCards())
         .replace('<!-- @@JSON_LD@@ -->', () => renderJsonLdScript(lang))
         .replace('<!-- @@HREFLANG@@ -->', () => renderHreflang())
-        .replace('@@PROJECT_COUNT@@', String(projectCount()));
+        .replaceAll('@@PROJECT_COUNT@@', String(projectCount()));
     out = applyHead(out, lang);
 
     if (lang === 'en') {

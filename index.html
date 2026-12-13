@@ -431,6 +431,18 @@
                     </p>
                 </div>
 
+                <!-- Project View Switcher (Inel 3D / Carduri clasice) -->
+                <div class="projects-view-bar">
+                    <div class="projects-view-switch" role="group" aria-label="Mod afișare proiecte">
+                        <button type="button" id="projectsViewRingBtn" class="view-switch-btn active" data-view="ring" aria-pressed="true">
+                            <i class="fa-solid fa-ring" aria-hidden="true"></i> <span data-i18n="proj_view_ring">Inel 3D</span>
+                        </button>
+                        <button type="button" id="projectsViewCardsBtn" class="view-switch-btn" data-view="cards" aria-pressed="false">
+                            <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> <span data-i18n="proj_view_cards">Carduri clasice</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Project Category Filters (Varianta A) -->
                 <div class="projects-filter-bar" role="tablist" aria-label="Filtrare proiecte">
                     <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">
@@ -448,6 +460,57 @@
                     <button type="button" class="filter-btn" data-filter="civic" role="tab" aria-selected="false">
                         <i class="fa-solid fa-landmark"></i> <span data-i18n="filter_civic">Civic Tech & Platforme Publice</span>
                     </button>
+                </div>
+
+                <!-- Interactive 3D Ring Gallery (CSS preserve-3d, zero Three.js) -->
+                <div class="ring-gallery-wrap is-view-hidden" id="ringGalleryWrap">
+                    <div class="ring-gallery-topbar">
+                        <span class="ring-drag-hint">
+                            <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
+                            <span id="ringDragHint" data-i18n="ring_drag_hint">Trage stânga/dreapta sau folosește săgețile</span>
+                        </span>
+                        <button type="button" id="ringCameraBtn" class="ring-camera-btn" title="Comută la vederea panoramică 3D" aria-pressed="true">
+                            <i class="fa-solid fa-cube" aria-hidden="true"></i>
+                            <span id="ringCameraBtnLabel" data-i18n="ring_camera_panorama">Panoramă 3D</span>
+                        </button>
+                    </div>
+
+                    <div class="ring-gallery-stage" id="ringGalleryStage" data-camera="top" tabindex="0" role="region" aria-label="Galerie circulară 3D cu proiectele portofoliului">
+                        <div class="ring-gallery-orbit">
+                            <div class="ring-orbital-halo" aria-hidden="true"></div>
+                            <div class="ring-orbital-halo ring-orbital-halo-outer" aria-hidden="true"></div>
+                            <div class="ring-mascot-pedestal" id="ringMascotMount" aria-hidden="true"></div>
+                            <div class="ring-gallery-carousel" id="ringGalleryCarousel" data-ring-count="7" data-ring-active="0"></div>
+                        </div>
+                    </div>
+
+                    <div class="ring-gallery-hud">
+                        <div class="ring-nav-group">
+                            <button type="button" id="ringPrevBtn" class="ring-nav-btn" aria-label="Proiectul anterior în inelul 3D">
+                                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            <span id="ringActiveCounter" class="ring-active-counter">1 / @@PROJECT_COUNT@@</span>
+                            <button type="button" id="ringNextBtn" class="ring-nav-btn" aria-label="Proiectul următor în inelul 3D">
+                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <div class="ring-active-meta">
+                            <span id="ringActiveTag" class="ring-active-tag"></span>
+                            <span id="ringActiveTitle" class="ring-active-title"></span>
+                        </div>
+
+                        <div class="ring-active-actions">
+                            <button type="button" id="ringActiveDetailsBtn" class="btn btn-sm btn-outline-cyan">
+                                <i class="fa-solid fa-circle-info" aria-hidden="true"></i> <span data-i18n="btn_details">Detalii Proiect</span>
+                            </button>
+                            <a id="ringActiveLiveLink" href="https://instalbloc.ro" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-cyan">
+                                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> <span data-i18n="ring_live_demo">Live Demo</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="ring-dots" id="ringGalleryDots" role="tablist" aria-label="Selectare proiect din inel"></div>
                 </div>
 
                 <div class="projects-grid">
@@ -936,6 +999,12 @@
                 <!-- Conținut injectat dinamic în mod securizat -->
             </div>
             <div class="modal-footer">
+                <button type="button" id="modalCopyLinkBtn" class="btn btn-ghost" title="Copiază link direct către acest proiect">
+                    <i class="fa-solid fa-link" aria-hidden="true"></i> <span data-i18n="btn_copy_link">Copiază link</span>
+                </button>
+                <a href="https://instalbloc.ro" id="modalLiveLink" target="_blank" rel="noopener noreferrer" class="btn btn-outline-cyan hidden">
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> <span data-i18n="ring_live_demo">Live Demo</span>
+                </a>
                 <a href="https://github.com/tiberiumilitaru89" id="modalGithubLink" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
                     <i class="fa-brands fa-github"></i> <span data-i18n="btn_view_repo">Vezi pe GitHub</span>
                 </a>

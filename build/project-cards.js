@@ -51,9 +51,17 @@ function renderCard(project) {
         );
     }
 
+    const previewBlock = project.previewImage
+        ? `                        <button type="button" class="project-card-media project-card-media-btn btn-project-modal" data-target="${key}" aria-label="${escapeHtml(copy.detailsAria)}">
+                            <img src="${escapeHtml(project.previewImage)}" alt="${escapeHtml(copy.title)}" width="640" height="360" loading="lazy" decoding="async" class="project-card-thumb">
+                            ${project.links.live && !project.hideLiveButton ? '<span class="project-live-pill"><span class="live-dot" aria-hidden="true"></span>LIVE</span>' : ''}
+                            <span class="project-media-hover-cta"><i class="fa-solid fa-eye" aria-hidden="true"></i> <span data-i18n="card_view_case">Vezi studiul de caz</span></span>
+                        </button>\n`
+        : '';
+
     return `                    <!-- ${key}: ${escapeHtml(copy.title)} -->
                     <div class="project-card" data-project="${key}" data-category="${project.category}" data-tilt>
-                        <div class="project-header">
+${previewBlock}                        <div class="project-header">
                             <div class="project-icon-badge">
                                 <i class="fa-solid ${project.icon}"></i>
                             </div>

@@ -8,7 +8,7 @@
  * @typedef {{ tag: string, title: string, summary: string, tags: string[], nodeDesc: string, desc: string, badge: string,
  *   challenge: string, architecture: string, results: string[], stack: string[], detailsAria: string,
  *   liveTitle?: string, githubTitle?: string, privateLabel?: string, privateTitle?: string }} ProjectCopy
- * @typedef {{ key: string, category: 'saas' | 'ecommerce' | 'crm' | 'civic', icon: string,
+ * @typedef {{ key: string, slug: string, category: 'saas' | 'ecommerce' | 'crm' | 'civic', icon: string, previewImage?: string,
  *   links: { live: string | null, github: string | null, private: boolean }, hideLiveButton?: boolean,
  *   node: { kind: string, dx: number, dy: number, dz: number }, ro: ProjectCopy, en: ProjectCopy }} Project
  */
@@ -17,8 +17,10 @@
 export const PROJECTS = [
   {
     "key": "proj3",
+    "slug": "instalbloc",
     "category": "crm",
     "icon": "fa-toolbox",
+    "previewImage": "/projects/proj3.webp",
     "links": {
       "live": "https://instalbloc.ro",
       "github": null,
@@ -137,8 +139,10 @@ export const PROJECTS = [
   },
   {
     "key": "proj4",
+    "slug": "viziune-urbana",
     "category": "civic",
     "icon": "fa-city",
+    "previewImage": "/projects/proj4.webp",
     "links": {
       "live": "https://viziuneurbanaploiesti.ro",
       "github": "https://github.com/tiberiumilitaru89/viziune-urbana-ploiesti",
@@ -231,8 +235,10 @@ export const PROJECTS = [
   },
   {
     "key": "proj1",
+    "slug": "cv-builder",
     "category": "saas",
     "icon": "fa-file-pdf",
+    "previewImage": "/projects/proj1.webp",
     "links": {
       "live": "https://cvsmartats.web.app/",
       "github": "https://github.com/tiberiumilitaru89/cv-builder-ats",
@@ -323,8 +329,10 @@ export const PROJECTS = [
   },
   {
     "key": "proj2",
+    "slug": "floraria-siati",
     "category": "ecommerce",
     "icon": "fa-store",
+    "previewImage": "/projects/proj2.webp",
     "links": {
       "live": "https://floraria-siati.ro",
       "github": null,
@@ -415,8 +423,10 @@ export const PROJECTS = [
   },
   {
     "key": "proj5",
+    "slug": "portofoliu-3d",
     "category": "saas",
     "icon": "fa-shield-halved",
+    "previewImage": "/projects/proj5.webp",
     "links": {
       "live": "https://www.tiberiumilitaru.ro",
       "github": "https://github.com/tiberiumilitaru89/portofoliu-tiberiu",
@@ -508,8 +518,10 @@ export const PROJECTS = [
   },
   {
     "key": "proj6",
+    "slug": "scoala-de-flori",
     "category": "civic",
     "icon": "fa-seedling",
+    "previewImage": "/projects/proj6.webp",
     "links": {
       "live": "https://scoaladeflori.ro",
       "github": null,
@@ -598,8 +610,10 @@ export const PROJECTS = [
   },
   {
     "key": "proj7",
+    "slug": "atelier-arta",
     "category": "ecommerce",
     "icon": "fa-palette",
+    "previewImage": "/projects/proj7.webp",
     "links": {
       "live": "https://bogdan-costin-georgescu.vercel.app",
       "github": null,
@@ -687,3 +701,14 @@ export const PROJECTS = [
     }
   }
 ];
+
+/**
+ * Găsește un proiect după slug sau key (pentru deep-link ?proiect=...).
+ * @param {string | null | undefined} value
+ * @returns {Project | undefined}
+ */
+export function findProjectBySlug(value) {
+  if (!value) return undefined;
+  const normalized = String(value).trim().toLowerCase();
+  return PROJECTS.find((project) => project.slug === normalized || project.key === normalized);
+}

@@ -7,7 +7,10 @@
 
 import { buildAttributePairs, LANGUAGE_PATHS, META, normalizeLang, SITE_ORIGIN, translations } from './data/i18n.js';
 import { PROJECTS } from './data/projects.js';
+import { findProjectBySlug } from './data/projects.js';
 import { mountTurnstile } from './turnstile.js';
+import './gallery/ring-gallery.css';
+import { initRingGallery } from './gallery/RingGallery.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Non-blocking stylesheet upgrade after initial render (Zero CSP inline handler)
@@ -105,6 +108,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let ThemeModule = null;
     let TypingModule = null;
     let ToastModule = null;
+    let RingGalleryModule = null;
+    let ProjectModalModule = null;
 
     // ==========================================================================
     // 1. DICTIONAR BILINGV (Internationalization - i18n)
@@ -195,6 +200,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Trigger typing effect reload with new language (if module is ready)
             if (typeof TypingModule !== 'undefined' && TypingModule && typeof TypingModule.updateLanguage === 'function') {
                 TypingModule.updateLanguage(lang);
+            }
+            if (RingGalleryModule && typeof RingGalleryModule.updateLanguage === 'function') {
+                RingGalleryModule.updateLanguage(lang);
             }
         };
 
@@ -1406,6 +1414,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     card.classList.add('is-hidden');
                 }
             });
+
+            if (RingGalleryModule && typeof RingGalleryModule.setFilter === 'function') {
+                RingGalleryModule.setFilter(category);
+            }
         };
 
         filterBtns.forEach(btn => {
@@ -1426,10 +1438,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================================================
     // 8. PROJECT DETAILS MODAL
     // ==========================================================================
-    (() => {
+    ProjectModalModule = (() => {
         const modal = document.getElementById('projectModal');
         const modalTitle = document.getElementById('modalTitle');
         const modalBody = document.getElementById('modalBody');
+        const copyLinkBtn = document.getElementById('modalCopyLinkBtn');
+        const liveLink = /** @type {HTMLAnchorElement | null} */ (document.getElementById('modalLiveLink'));
         const githubLink = document.getElementById('modalGithubLink');
         const closeBtn = document.getElementById('modalCloseBtn');
         const dismissBtn = document.getElementById('modalDismissBtn');
@@ -1439,8 +1453,25 @@ document.addEventListener('DOMContentLoaded', () => {
             PROJECTS.map((project) => [
                 project.key,
                 {
-                    ro: { title: project.ro.title, desc: project.ro.desc, architecture: project.ro.architecture, results: project.ro.results },
-                    en: { title: project.en.title, desc: project.en.desc, architecture: project.en.architecture, results: project.en.results },
+                    slug: project.slug,
+                    ro: {
+                        title: project.ro.title,
+                        desc: project.ro.desc,
+                        architecture: project.ro.architecture,
+                        results: project.ro.results,
+                        stack: project.ro.stack,
+                        liveTitle: project.ro.liveTitle
+                    },
+                    en: {
+                        title: project.en.title,
+                        desc: project.en.desc,
+                        architecture: project.en.architecture,
+                        results: project.en.results,
+                        stack: project.en.stack,
+                        liveTitle: project.en.liveTitle
+                    },
+                    previewImage: project.previewImage ?? null,
+                    live: project.hideLiveButton ? null : project.links.live,
                     github: project.links.github
                 }
             ])
@@ -1477,11 +1508,13 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         let lastProjectTrigger = null;
+        let currentModalSlug = null;
 
         const openModal = (id) => {
             const data = projectData[id];
             if (!data || !modal) return;
             lastProjectTrigger = document.activeElement;
+            currentModalSlug = data.slug || id;
 
             const lang = I18nModule.getCurrentLang();
             const info = data[lang] || data.ro;
@@ -1489,14 +1522,96 @@ document.addEventListener('DOMContentLoaded', () => {
             if (modalTitle) modalTitle.textContent = info.title;
             if (modalBody) {
                 const labelProblem = lang === 'en' ? 'Problem Solved:' : 'Problema Rezolvată:';
+                const labelStack = lang === 'en' ? 'Tech Stack:' : 'Stack Tehnic:';
                 const labelArch = lang === 'en' ? 'Architecture & Stack:' : 'Arhitectură & Implementare:';
                 const labelResults = lang === 'en' ? 'Tangible Results:' : 'Rezultate Tangibile:';
 
-                modalBody.replaceChildren(
-                    createProjectGroup('fa-solid fa-bullseye', labelProblem, info.desc),
+                const sections = [];
+
+                if (data.previewImage) {
+                    const previewWrap = document.createElement('div');
+                    previewWrap.className = 'project-modal-preview';
+
+                    const chrome = document.createElement('div');
+                    chrome.className = 'ring-chrome';
+                    const dots = document.createElement('span');
+                    dots.className = 'ring-chrome-dots';
+                    for (let d = 0; d < 3; d += 1) {
+                        const dot = document.createElement('i');
+                        dot.className = 'ring-chrome-dot';
+                        dot.setAttribute('aria-hidden', 'true');
+                        dots.appendChild(dot);
+                    }
+                    const hostPill = document.createElement('span');
+                    hostPill.className = 'ring-chrome-url';
+                    try {
+                        hostPill.textContent = data.live ? new URL(data.live).hostname.replace(/^www\./, '') : 'tiberiumilitaru.ro';
+                    } catch (_err) {
+                        hostPill.textContent = 'live.app';
+                    }
+                    chrome.append(dots, hostPill);
+
+                    if (data.live) {
+                        const liveBadge = document.createElement('span');
+                        liveBadge.className = 'ring-live-pill';
+                        const liveDot = document.createElement('span');
+                        liveDot.className = 'live-dot';
+                        liveDot.setAttribute('aria-hidden', 'true');
+                        liveBadge.append(liveDot, document.createTextNode('LIVE'));
+                        chrome.appendChild(liveBadge);
+                    }
+
+                    const img = document.createElement('img');
+                    img.className = 'project-modal-preview-img';
+                    img.src = data.previewImage;
+                    img.alt = info.title;
+                    img.width = 640;
+                    img.height = 360;
+                    img.decoding = 'async';
+                    img.addEventListener('error', () => previewWrap.remove());
+
+                    previewWrap.append(chrome, img);
+                    sections.push(previewWrap);
+                }
+
+                sections.push(createProjectGroup('fa-solid fa-bullseye', labelProblem, info.desc));
+
+                if (Array.isArray(info.stack) && info.stack.length) {
+                    const stackGroup = document.createElement('div');
+                    stackGroup.className = 'project-modal-group';
+                    const h4 = document.createElement('h4');
+                    h4.className = 'project-modal-heading';
+                    const icon = document.createElement('i');
+                    icon.className = 'fa-solid fa-layer-group';
+                    h4.append(icon, document.createTextNode(' ' + labelStack));
+                    const stackList = document.createElement('div');
+                    stackList.className = 'project-modal-stack';
+                    info.stack.forEach((tech) => {
+                        const pill = document.createElement('span');
+                        pill.className = 'project-modal-stack-pill';
+                        pill.textContent = tech;
+                        stackList.appendChild(pill);
+                    });
+                    stackGroup.append(h4, stackList);
+                    sections.push(stackGroup);
+                }
+
+                sections.push(
                     createProjectGroup('fa-solid fa-code', labelArch, info.architecture),
                     createProjectGroup('fa-solid fa-chart-line', labelResults, info.results, true)
                 );
+
+                modalBody.replaceChildren(...sections);
+            }
+
+            if (liveLink) {
+                if (data.live) {
+                    liveLink.classList.remove('hidden');
+                    liveLink.href = data.live;
+                    liveLink.setAttribute('title', info.liveTitle || 'Live Demo');
+                } else {
+                    liveLink.classList.add('hidden');
+                }
             }
 
             if (githubLink) {
@@ -1538,6 +1653,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         closeBtn?.addEventListener('click', closeModal);
         dismissBtn?.addEventListener('click', closeModal);
+        copyLinkBtn?.addEventListener('click', async () => {
+            if (!currentModalSlug) return;
+            const shareUrl = `${window.location.origin}${window.location.pathname}?proiect=${encodeURIComponent(currentModalSlug)}#projects`;
+            const isRo = I18nModule.getCurrentLang() === 'ro';
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                ToastModule?.show(isRo ? 'Linkul proiectului a fost copiat!' : 'Project link copied to clipboard!', 'success');
+            } catch (_err) {
+                ToastModule?.show(isRo ? 'Nu am putut copia automat linkul.' : 'Could not copy the link automatically.', 'error');
+            }
+        });
         modal?.addEventListener('click', (e) => {
             if (e.target === modal) closeModal();
         });
@@ -1547,7 +1673,36 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
         window.addEventListener('keydown', handleEscape);
+
+        return { openModal, closeModal };
     })();
+
+    // ==========================================================================
+    // 8.05. 3D RING GALLERY MODULE (CSS preserve-3d, SSOT projects.js)
+    // ==========================================================================
+    RingGalleryModule = initRingGallery({
+        getLang: () => I18nModule.getCurrentLang(),
+        onOpenProject: (projectKey) => {
+            ProjectModalModule?.openModal(projectKey);
+        }
+    });
+
+    // Deep-link direct per proiect (?proiect=<slug> sau ?project=<slug>)
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const requestedSlug = params.get('proiect') || params.get('project');
+        const matchedProject = findProjectBySlug(requestedSlug);
+        if (matchedProject) {
+            const projectsSection = document.getElementById('projects');
+            if (typeof projectsSection?.scrollIntoView === 'function') {
+                projectsSection.scrollIntoView({ behavior: 'auto' });
+            }
+            RingGalleryModule?.focusProjectByKey(matchedProject.key);
+            ProjectModalModule?.openModal(matchedProject.key);
+        }
+    } catch (_err) {
+        // URLSearchParams fallback sigur
+    }
 
 
     // ==========================================================================

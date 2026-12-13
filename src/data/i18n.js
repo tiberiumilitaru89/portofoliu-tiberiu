@@ -92,6 +92,13 @@ const STATIC_DICTIONARY = {
     filter_ecommerce: "E-Commerce & Live Web",
     filter_crm: "Sisteme CRM & B2B",
     filter_civic: "Civic Tech & Platforme Publice",
+    proj_view_ring: "Inel 3D",
+    proj_view_cards: "Carduri clasice",
+    ring_camera_panorama: "Panoramă 3D",
+    ring_drag_hint: "Trage stânga/dreapta sau folosește săgețile",
+    ring_live_demo: "Live Demo",
+    btn_copy_link: "Copiază link",
+    card_view_case: "Vezi studiul de caz",
     proj3_status: "Live / Operațional",
     btn_details: "Detalii Proiect",
     proj_cta_text: "Ai o idee de proiect sau vrei să optimizezi un flux de lucru existent?",
@@ -278,6 +285,13 @@ const STATIC_DICTIONARY = {
     filter_ecommerce: "E-Commerce & Live Web",
     filter_crm: "CRM Systems & B2B",
     filter_civic: "Civic Tech & Public Platforms",
+    proj_view_ring: "3D Ring",
+    proj_view_cards: "Classic Cards",
+    ring_camera_panorama: "3D Panorama",
+    ring_drag_hint: "Drag left/right or use arrow keys",
+    ring_live_demo: "Live Demo",
+    btn_copy_link: "Copy Link",
+    card_view_case: "View Case Study",
     proj3_status: "Live / Operational",
     btn_details: "Project Details",
     proj_cta_text: "Have a project idea or want to optimize an existing workflow?",
@@ -447,6 +461,13 @@ const STATIC_ATTRIBUTE_PAIRS = [
   ['Militaru Tiberiu Nicolae - IT Consultant & Soluții Software', 'Militaru Tiberiu Nicolae - IT Consultant & Software Solutions'],
   ['Contact WhatsApp', 'WhatsApp contact'],
   ['Filtrare proiecte', 'Filter projects'],
+  ['Mod afișare proiecte', 'Projects display mode'],
+  ['Proiectul anterior în inelul 3D', 'Previous project in 3D ring'],
+  ['Proiectul următor în inelul 3D', 'Next project in 3D ring'],
+  ['Galerie circulară 3D cu proiectele portofoliului', 'Interactive 3D circular portfolio gallery'],
+  ['Comută la vederea panoramică 3D', 'Switch to 3D panorama view'],
+  ['Selectare proiect din inel', 'Select project from ring'],
+  ['Copiază link direct către acest proiect', 'Copy direct link to this project'],
   ['Închide terminalul', 'Close the terminal'],
   ['Golește ecranul', 'Clear the screen'],
   ['Comută tema', 'Toggle theme'],
@@ -462,6 +483,7 @@ export function buildAttributePairs() {
   /** @type {Array<[string, string]>} */
   const pairs = [...STATIC_ATTRIBUTE_PAIRS];
   for (const project of PROJECTS) {
+    pairs.push([project.ro.title, project.en.title]);
     pairs.push([project.ro.detailsAria, project.en.detailsAria]);
     if (project.ro.liveTitle && project.en.liveTitle) pairs.push([project.ro.liveTitle, project.en.liveTitle]);
     if (project.ro.githubTitle && project.en.githubTitle) pairs.push([project.ro.githubTitle, project.en.githubTitle]);

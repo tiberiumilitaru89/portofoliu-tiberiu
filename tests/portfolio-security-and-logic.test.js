@@ -10,7 +10,9 @@ import healthzHandler from '../api/healthz.js';
 import { renderPage } from '../build/render-language.js';
 import { buildJsonLd } from '../build/json-ld.js';
 import { META, translations } from '../src/data/i18n.js';
-import { PROJECTS } from '../src/data/projects.js';
+import { findProjectBySlug, PROJECTS } from '../src/data/projects.js';
+import { shortestRingStepDelta } from '../src/gallery/RingGallery.js';
+import { clampAxis } from '../src/gallery/RingMascot.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1094,4 +1096,75 @@ test('28. [SEC-002] CSP permite Cloudflare Turnstile doar pentru script-src si f
     assert.deepEqual(directives['connect-src'], ["'self'"]);
     assert.ok(!csp.includes("'unsafe-inline'") && !csp.includes("'unsafe-eval'"));
     assert.ok(!/\*/.test(csp), 'fara wildcard in CSP');
+});
+
+test('29. [RING-001] RingGallery 3D respecta SSOT, Strict CSP (zero innerHTML/style) si geometria pasului minim', () => {
+    assert.equal(shortestRingStepDelta(0, 1, 7), 1);
+    assert.equal(shortestRingStepDelta(6, 0, 7), 1, 'wrap-around inainte 6 -> 0');
+    assert.equal(shortestRingStepDelta(0, 6, 7), -1, 'wrap-around inapoi 0 -> 6');
+    assert.equal(shortestRingStepDelta(2, 5, 7), 3);
+    assert.equal(shortestRingStepDelta(0, 0, 1), 0);
+
+    const ringSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/RingGallery.js'), 'utf8');
+    assert.match(ringSrc, /import \{ PROJECTS \} from '\.\.\/data\/projects\.js'/);
+    assert.ok(!/\.innerHTML\b|\.outerHTML\b|\.style\./.test(ringSrc), 'RingGallery fara innerHTML/outerHTML/element.style');
+
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    for (const lang of /** @type {const} */ (['ro', 'en'])) {
+        const html = renderPage(indexHtml, lang);
+        assert.ok(html.includes('id="ringGalleryWrap"'), `ringGalleryWrap prezent in ${lang}`);
+        assert.ok(html.includes('id="projectsViewRingBtn"'), `projectsViewRingBtn prezent in ${lang}`);
+        assert.ok(html.includes('id="projectsViewCardsBtn"'), `projectsViewCardsBtn prezent in ${lang}`);
+        assert.ok(html.includes('id="modalLiveLink"'), `modalLiveLink prezent in ${lang}`);
+        assert.ok(!html.includes('@@PROJECT_COUNT@@'), `fara placeholder @@PROJECT_COUNT@@ ramas in ${lang}`);
+    }
+});
+
+test('30. [RING-002] Fiecare proiect are captura reala WebP valida (<80KB) folosita in Inel, Carduri si Modal', () => {
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    const renderedRo = renderPage(indexHtml, 'ro');
+    const publicDir = path.join(ROOT_DIR, 'public');
+
+    for (const project of PROJECTS) {
+        assert.ok(typeof project.previewImage === 'string' && project.previewImage.startsWith('/projects/'), `${project.key} are previewImage`);
+        const diskPath = path.join(publicDir, project.previewImage);
+        assert.ok(fs.existsSync(diskPath), `${project.previewImage} exista pe disc`);
+        const bytes = fs.readFileSync(diskPath);
+        assert.equal(bytes.subarray(0, 4).toString('ascii'), 'RIFF', `${project.previewImage} RIFF header`);
+        assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP', `${project.previewImage} WEBP header`);
+        assert.ok(bytes.length < 80_000, `${project.previewImage} sub 80 KB (${bytes.length} B)`);
+        assert.ok(renderedRo.includes(`src="${project.previewImage}"`), `${project.previewImage} randat in cardurile statice`);
+    }
+});
+
+test('31. [RING-003] Deep-link slugs, RingMascot Strict CSP si carduri clicabile respecta toate invariantele', () => {
+    const slugs = PROJECTS.map((p) => p.slug);
+    assert.equal(new Set(slugs).size, PROJECTS.length, 'fiecare proiect are slug unic');
+    for (const slug of slugs) {
+        assert.match(slug, /^[a-z0-9-]+$/, `slug URL-safe: ${slug}`);
+    }
+    assert.equal(findProjectBySlug('instalbloc')?.key, 'proj3');
+    assert.equal(findProjectBySlug('  FLORARIA-SIATI ')?.key, 'proj2');
+    assert.equal(findProjectBySlug('proj7')?.slug, 'atelier-arta');
+    assert.equal(findProjectBySlug('inexistent'), undefined);
+    assert.equal(findProjectBySlug(''), undefined);
+
+    assert.equal(clampAxis(2.5, -1, 1), 1);
+    assert.equal(clampAxis(-3, -1, 1), -1);
+    assert.equal(clampAxis(0.4, -1, 1), 0.4);
+
+    const mascotSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/RingMascot.js'), 'utf8');
+    const ringSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/RingGallery.js'), 'utf8');
+    assert.ok(!/\.innerHTML\b|\.outerHTML\b|\.style\.|Math\.random\s*\(/.test(mascotSrc), 'RingMascot fara innerHTML/style/Math.random');
+    assert.ok(mascotSrc.includes('ring-atom-base') && mascotSrc.includes('ring-atom-conduit'), 'Atom + fascicul date prezente in RingMascot');
+    assert.ok(ringSrc.includes('ring-spoke'), 'Fire radiale de date prezente in RingGallery');
+
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    assert.ok(!indexHtml.includes('ringMascotPreviewBar'), 'Bannerul temporar de preview a fost curatat');
+    for (const lang of /** @type {const} */ (['ro', 'en'])) {
+        const html = renderPage(indexHtml, lang);
+        assert.ok(html.includes('id="ringMascotMount"'), `ringMascotMount prezent in ${lang}`);
+        assert.ok(html.includes('id="modalCopyLinkBtn"'), `modalCopyLinkBtn prezent in ${lang}`);
+        assert.ok(html.includes('project-card-media-btn'), `project-card-media-btn prezent in ${lang}`);
+    }
 });
