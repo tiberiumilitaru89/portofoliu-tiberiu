@@ -244,9 +244,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const html = document.documentElement;
         const body = document.body;
 
-        // 1. Verificam localStorage. Daca nu exista, verificam preferinta sistemului de operare
-        const systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const defaultTheme = systemPrefersDark ? 'dark' : 'light';
+        // 1. Implicit Dark Mode pentru toți vizitatorii noi (respectând alegerea manuală salvată în SafeStorage)
+        const defaultTheme = 'dark';
         let currentTheme = SafeStorage.get('tiberiu_portfolio_theme', defaultTheme);
 
         const setTheme = (theme, notify = false) => {

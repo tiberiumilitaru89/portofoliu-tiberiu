@@ -1159,6 +1159,9 @@ test('31. [RING-003] Deep-link slugs, RingMascot Strict CSP si carduri clicabile
     assert.ok(!/\.innerHTML\b|\.outerHTML\b|\.style\.|Math\.random\s*\(/.test(mascotSrc), 'RingMascot fara innerHTML/style/Math.random');
     assert.ok(mascotSrc.includes('ring-atom-base') && mascotSrc.includes('ring-atom-conduit') && mascotSrc.includes('ring-mascot-bob'), 'Atom + fascicul date + GPU bob wrapper prezente in RingMascot');
     assert.ok(ringSrc.includes('ring-spoke') && ringSrc.includes('ensureRingInitialized'), 'Fire radiale si lazy-init mobil prezente in RingGallery');
+    assert.ok(ringSrc.includes("wrap.addEventListener('mouseleave'"), 'Iesirea mouse-ului din caseta revine in Vedere de sus');
+    const scriptSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/script.js'), 'utf8');
+    assert.match(scriptSrc, /const defaultTheme = 'dark';/, 'Tema implicita este Dark Mode');
     assert.ok(!/@keyframes botFloat[\s\S]*?margin-bottom/.test(ringCss), 'botFloat anima doar transform (GPU compositor, zero reflow)');
 
     const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');

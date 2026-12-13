@@ -118,7 +118,6 @@ export function initRingGallery({ getLang, onOpenProject }) {
     /** @type {ReturnType<typeof initRingMascot> | null} */
     let mascot = null;
     let ringInitialized = false;
-    let observerAttached = false;
 
     let currentLang = getLang();
     let currentFilter = 'all';
@@ -129,7 +128,6 @@ export function initRingGallery({ getLang, onOpenProject }) {
     let currentView = (prefersReducedMotion() || isNarrowViewport()) ? 'cards' : 'ring';
     /** @type {'top' | 'panorama'} */
     let currentCamera = 'top';
-    let userLockedCamera = false;
     /** @type {Animation | null} */
     let activeAnim = null;
 
@@ -432,7 +430,6 @@ export function initRingGallery({ getLang, onOpenProject }) {
             const activateCard = () => {
                 if (Date.now() < suppressClickUntil) return;
                 if (currentCamera === 'top') {
-                    userLockedCamera = true;
                     currentCamera = 'panorama';
                     syncCameraUi();
                     goToIndex(idx, true);
@@ -582,7 +579,6 @@ export function initRingGallery({ getLang, onOpenProject }) {
 
     // Camera Toggle (Top View <-> Panorama)
     cameraBtn?.addEventListener('click', () => {
-        userLockedCamera = true;
         currentCamera = currentCamera === 'top' ? 'panorama' : 'top';
         syncCameraUi();
         if (currentCamera === 'panorama') {
@@ -633,6 +629,15 @@ export function initRingGallery({ getLang, onOpenProject }) {
     stage.addEventListener('focusout', () => {
         isFocusWithinStage = false;
         updateAutoOrbitState();
+    });
+    // Când cursorul iese complet din caseta galeriei (#ringGalleryWrap), revine în Vedere de sus (exceptând când modalul e deschis)
+    wrap.addEventListener('mouseleave', () => {
+        if (!ringInitialized || currentView !== 'ring' || isDragging) return;
+        if (document.body.classList.contains('modal-open')) return;
+        if (currentCamera !== 'top') {
+            currentCamera = 'top';
+            syncCameraUi();
+        }
     });
     document.addEventListener('visibilitychange', updateAutoOrbitState);
 
@@ -748,31 +753,6 @@ export function initRingGallery({ getLang, onOpenProject }) {
             });
         }
 
-        if (!observerAttached) {
-            observerAttached = true;
-            if (typeof IntersectionObserver !== 'undefined' && !prefersReducedMotion()) {
-                const observer = new IntersectionObserver(
-                    (entries) => {
-                        if (userLockedCamera) return;
-                        entries.forEach((entry) => {
-                            const nextCam = entry.intersectionRatio >= 0.42 ? 'panorama' : 'top';
-                            if (nextCam !== currentCamera) {
-                                currentCamera = nextCam;
-                                syncCameraUi();
-                                if (currentCamera === 'panorama') {
-                                    goToIndex(nearestIndexForAngle(currentAngleDeg), true);
-                                }
-                            }
-                        });
-                    },
-                    { threshold: [0.08, 0.42, 0.7] }
-                );
-                observer.observe(wrap);
-            } else {
-                currentCamera = 'panorama';
-            }
-        }
-
         renderCards();
     }
 
@@ -804,7 +784,6 @@ export function initRingGallery({ getLang, onOpenProject }) {
             idx = filteredProjects.findIndex((p) => p.key === projectKey);
         }
         if (idx >= 0) {
-            userLockedCamera = true;
             currentCamera = 'panorama';
             syncCameraUi();
             goToIndex(idx, true);
