@@ -19,6 +19,7 @@ const UI_COPY = {
         liveBtn: 'Live Demo',
         privateLabel: 'Cod Privat',
         dragHint: 'Trage stânga/dreapta sau folosește săgețile',
+        singleHint: 'Apasă pe card pentru studiul de caz complet',
         stageAria: 'Galerie circulară 3D cu proiectele portofoliului',
         dotPrefix: 'Selectează proiectul'
     },
@@ -33,6 +34,7 @@ const UI_COPY = {
         liveBtn: 'Live Demo',
         privateLabel: 'Private Code',
         dragHint: 'Drag left/right or use arrow keys',
+        singleHint: 'Click the card for the full case study',
         stageAria: 'Interactive 3D circular portfolio gallery',
         dotPrefix: 'Select project'
     }
@@ -77,14 +79,6 @@ function prefersReducedMotion() {
 }
 
 /**
- * Verifică dacă ecranul este prea îngust pentru inelul 3D implicit.
- * @returns {boolean}
- */
-function isNarrowViewport() {
-    return typeof window !== 'undefined' && window.innerWidth < 640;
-}
-
-/**
  * Inițializează modulul RingGallery în secțiunea `#projects`.
  * @param {{
  *   getLang: () => 'ro' | 'en',
@@ -102,8 +96,8 @@ export function initRingGallery({ getLang, onOpenProject }) {
 
     const viewRingBtn = document.getElementById('projectsViewRingBtn');
     const viewCardsBtn = document.getElementById('projectsViewCardsBtn');
-    const cameraBtn = document.getElementById('ringCameraBtn');
-    const cameraBtnLabel = document.getElementById('ringCameraBtnLabel');
+    const cameraTopBtn = document.getElementById('ringCameraTopBtn');
+    const cameraPanoramaBtn = document.getElementById('ringCameraPanoramaBtn');
     const prevBtn = document.getElementById('ringPrevBtn');
     const nextBtn = document.getElementById('ringNextBtn');
     const activeTitleEl = document.getElementById('ringActiveTitle');
@@ -125,7 +119,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
     let activeIndex = 0;
     let currentAngleDeg = 0;
     /** @type {'ring' | 'cards'} */
-    let currentView = (prefersReducedMotion() || isNarrowViewport()) ? 'cards' : 'ring';
+    let currentView = prefersReducedMotion() ? 'cards' : 'ring';
     /** @type {'top' | 'panorama'} */
     let currentCamera = 'top';
     /** @type {Animation | null} */
@@ -142,11 +136,20 @@ export function initRingGallery({ getLang, onOpenProject }) {
     const syncCameraUi = () => {
         stage.setAttribute('data-camera', currentCamera);
         const copy = UI_COPY[safeLang()];
-        if (cameraBtn && cameraBtnLabel) {
-            const isTop = currentCamera === 'top';
-            cameraBtnLabel.textContent = isTop ? copy.cameraPanorama : copy.cameraTop;
-            cameraBtn.setAttribute('title', isTop ? copy.cameraPanoramaTitle : copy.cameraTopTitle);
-            cameraBtn.setAttribute('aria-pressed', isTop ? 'true' : 'false');
+        const isTop = currentCamera === 'top';
+        if (cameraTopBtn) {
+            cameraTopBtn.classList.toggle('active', isTop);
+            cameraTopBtn.setAttribute('aria-pressed', isTop ? 'true' : 'false');
+            cameraTopBtn.setAttribute('title', copy.cameraTopTitle);
+            const label = cameraTopBtn.querySelector('span');
+            if (label) label.textContent = copy.cameraTop;
+        }
+        if (cameraPanoramaBtn) {
+            cameraPanoramaBtn.classList.toggle('active', !isTop);
+            cameraPanoramaBtn.setAttribute('aria-pressed', !isTop ? 'true' : 'false');
+            cameraPanoramaBtn.setAttribute('title', copy.cameraPanoramaTitle);
+            const label = cameraPanoramaBtn.querySelector('span');
+            if (label) label.textContent = copy.cameraPanorama;
         }
         updateAutoOrbitState();
     };
@@ -212,7 +215,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
         if (activeTagEl) activeTagEl.textContent = copy.tag;
         if (activeTitleEl) activeTitleEl.textContent = copy.title;
         if (activeCounterEl) activeCounterEl.textContent = `${activeIndex + 1} / ${total}`;
-        if (dragHintEl) dragHintEl.textContent = ui.dragHint;
+        if (dragHintEl) dragHintEl.textContent = total <= 1 ? ui.singleHint : ui.dragHint;
 
         if (activeDetailsBtn) {
             activeDetailsBtn.setAttribute('data-target', project.key);
@@ -364,6 +367,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
         const total = filteredProjects.length;
 
         carousel.setAttribute('data-ring-count', String(total));
+        stage.setAttribute('data-ring-count', String(total));
         stage.setAttribute('aria-label', ui.stageAria);
 
         const fragment = document.createDocumentFragment();
@@ -429,6 +433,10 @@ export function initRingGallery({ getLang, onOpenProject }) {
 
             const activateCard = () => {
                 if (Date.now() < suppressClickUntil) return;
+                if (filteredProjects.length <= 1) {
+                    onOpenProject(project.key);
+                    return;
+                }
                 if (currentCamera === 'top') {
                     currentCamera = 'panorama';
                     syncCameraUi();
@@ -577,13 +585,17 @@ export function initRingGallery({ getLang, onOpenProject }) {
         syncViewUi();
     });
 
-    // Camera Toggle (Top View <-> Panorama)
-    cameraBtn?.addEventListener('click', () => {
-        currentCamera = currentCamera === 'top' ? 'panorama' : 'top';
+    // Camera Switcher (Vedere de sus <-> Panoramă 3D)
+    cameraTopBtn?.addEventListener('click', () => {
+        if (currentCamera === 'top') return;
+        currentCamera = 'top';
         syncCameraUi();
-        if (currentCamera === 'panorama') {
-            goToIndex(nearestIndexForAngle(currentAngleDeg), true);
-        }
+    });
+    cameraPanoramaBtn?.addEventListener('click', () => {
+        if (currentCamera === 'panorama') return;
+        currentCamera = 'panorama';
+        syncCameraUi();
+        goToIndex(nearestIndexForAngle(currentAngleDeg), true);
     });
 
     // Prev / Next

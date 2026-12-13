@@ -105,27 +105,44 @@
     letter-spacing: 0.02em;
 }
 
-.ring-camera-btn {
+.ring-camera-switch {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 16px;
+    gap: 4px;
+    padding: 4px;
     border-radius: var(--radius-full);
     border: 1px solid var(--border-color);
     background: rgba(15, 23, 42, 0.72);
-    color: var(--text-secondary);
+    box-shadow: var(--shadow-sm);
+}
+
+.ring-camera-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
     font-family: var(--font-body);
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ring-camera-btn:hover {
     color: var(--text-primary);
+}
+
+.ring-camera-btn.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.22) 0%, rgba(139, 92, 246, 0.34) 100%);
     border-color: var(--accent-cyan);
-    box-shadow: 0 0 14px rgba(0, 240, 255, 0.2);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.22);
 }
 
 /* 3D Perspective Stage */
@@ -183,6 +200,37 @@
 
 .ring-gallery-stage[data-camera="panorama"] .ring-card:not(.is-active):hover {
     filter: brightness(0.96);
+}
+
+/* Single-project showcase mode (count=1): hide central mascot, prevent Z=0 collision, frame cleanly */
+.ring-gallery-stage[data-ring-count="1"] {
+    cursor: default;
+}
+
+.ring-gallery-stage[data-ring-count="1"][data-camera] .ring-mascot-pedestal {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateZ(-220px) scale(0.65);
+}
+
+.ring-gallery-stage[data-ring-count="1"][data-camera="top"] .ring-gallery-orbit {
+    transform: translateZ(-90px) rotateX(-14deg) scale(0.94);
+}
+
+.ring-gallery-stage[data-ring-count="1"][data-camera="panorama"] .ring-gallery-orbit {
+    transform: translateZ(0px) rotateX(-2deg) scale(1.02);
+}
+
+.ring-gallery-stage[data-ring-count="1"][data-camera] .ring-card {
+    opacity: 1;
+}
+
+.ring-gallery-stage[data-ring-count="1"] .ring-orbital-halo {
+    transform: rotateX(90deg) translateZ(calc(var(--ring-card-h) / -2 - 14px));
+}
+
+.ring-gallery-stage[data-ring-count="1"] .ring-orbital-halo-outer {
+    transform: rotateX(90deg) translateZ(calc(var(--ring-card-h) / -2 - 20px));
 }
 
 /* Central 3D Stack: Atom Base + Vertical Data Conduit + Floating Cyber-Bot */
@@ -392,7 +440,7 @@
 }
 .ring-gallery-carousel[data-ring-count="4"] { --spoke-len: calc(var(--ring-radius) * 0.85); }
 .ring-gallery-carousel[data-ring-count="3"] { --spoke-len: calc(var(--ring-radius) * 0.72); }
-.ring-gallery-carousel[data-ring-count="2"] { --spoke-len: calc(var(--ring-radius) * 0.52); }
+.ring-gallery-carousel[data-ring-count="2"] { --spoke-len: calc(var(--ring-radius) * 0.62); }
 
 .ring-spoke {
     position: absolute;
@@ -660,8 +708,8 @@
 .ring-gallery-carousel[data-ring-count="3"] .ring-card[data-ring-slot="1"] { transform: rotateY(120deg) translateZ(calc(var(--ring-radius) * 0.72)); }
 .ring-gallery-carousel[data-ring-count="3"] .ring-card[data-ring-slot="2"] { transform: rotateY(240deg) translateZ(calc(var(--ring-radius) * 0.72)); }
 
-.ring-gallery-carousel[data-ring-count="2"] .ring-card[data-ring-slot="0"] { transform: rotateY(0deg) translateZ(calc(var(--ring-radius) * 0.52)); }
-.ring-gallery-carousel[data-ring-count="2"] .ring-card[data-ring-slot="1"] { transform: rotateY(180deg) translateZ(calc(var(--ring-radius) * 0.52)); }
+.ring-gallery-carousel[data-ring-count="2"] .ring-card[data-ring-slot="0"] { transform: rotateY(0deg) translateZ(calc(var(--ring-radius) * 0.62)); }
+.ring-gallery-carousel[data-ring-count="2"] .ring-card[data-ring-slot="1"] { transform: rotateY(180deg) translateZ(calc(var(--ring-radius) * 0.62)); }
 
 .ring-gallery-carousel[data-ring-count="1"] .ring-card[data-ring-slot="0"] { transform: rotateY(0deg) translateZ(0px); }
 
@@ -997,6 +1045,7 @@
     overflow: hidden;
     gap: 6px;
     margin-top: auto;
+    min-width: 0;
 }
 
 .ring-card-chip {
@@ -1007,6 +1056,10 @@
     color: var(--accent-cyan);
     border: 1px solid rgba(0, 240, 255, 0.2);
     white-space: nowrap;
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .ring-card-foot {
@@ -1161,10 +1214,20 @@
     border-color: rgba(0, 0, 0, 0.1);
 }
 
-[data-theme="light"] .ring-camera-btn {
+[data-theme="light"] .ring-camera-switch {
     background: #f8fafc;
     border-color: rgba(0, 0, 0, 0.12);
-    color: #334155;
+}
+
+[data-theme="light"] .ring-camera-btn {
+    color: #475569;
+}
+
+[data-theme="light"] .ring-camera-btn.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+    border-color: #0284c7;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.24);
 }
 
 [data-theme="light"] .ring-card {
@@ -1201,28 +1264,87 @@
     .ring-gallery-stage {
         height: 430px;
     }
-}
 
-@media (max-width: 768px) {
-    .project-card-media {
-        margin: -24px -18px 18px -18px;
+    .ring-gallery-stage[data-camera="top"] .ring-mascot-pedestal {
+        transform: translateY(-16px) rotateX(38deg) scale(0.86);
     }
-    .project-card-media-btn {
-        width: calc(100% + 36px);
+
+    .ring-gallery-stage[data-camera="panorama"] .ring-mascot-pedestal {
+        transform: translateY(10px) rotateX(4deg) scale(0.76);
     }
 }
 
 @media (max-width: 639px) {
     .ring-gallery-wrap {
         --ring-radius: 235px;
-        --ring-card-w: 224px;
-        --ring-card-h: 300px;
+        --ring-card-w: 244px;
+        --ring-card-h: 308px;
         padding: 14px 12px 18px 12px;
     }
 
+    .ring-gallery-topbar {
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .ring-drag-hint {
+        justify-content: center;
+        text-align: center;
+        font-size: 0.74rem;
+    }
+
+    .ring-camera-switch {
+        max-width: 100%;
+    }
+
+    .ring-camera-btn {
+        padding: 0 11px;
+        font-size: 0.78rem;
+        gap: 6px;
+    }
+
     .ring-gallery-stage {
-        height: 360px;
+        height: 368px;
         perspective: 1100px;
+    }
+
+    .ring-gallery-stage[data-camera="top"] .ring-mascot-pedestal {
+        transform: translateY(-14px) rotateX(38deg) scale(0.62);
+    }
+
+    .ring-gallery-stage[data-camera="panorama"] .ring-mascot-pedestal {
+        transform: translateY(8px) rotateX(4deg) scale(0.56);
+    }
+
+    .ring-gallery-stage[data-ring-count="1"][data-camera="top"] .ring-gallery-orbit {
+        transform: translateZ(-40px) rotateX(-10deg) scale(0.96);
+    }
+
+    .ring-gallery-stage[data-ring-count="1"][data-camera="panorama"] .ring-gallery-orbit {
+        transform: translateZ(0px) rotateX(-2deg) scale(1);
+    }
+
+    .ring-card-preview {
+        height: 164px;
+    }
+
+    .ring-chrome-url {
+        max-width: 112px;
+    }
+
+    .ring-card-body {
+        padding: 12px 12px 12px 12px;
+        gap: 6px;
+    }
+
+    .ring-card-title {
+        font-size: 0.94rem;
+    }
+
+    .ring-card-chip {
+        font-size: 0.68rem;
+        padding: 3px 7px;
     }
 
     .ring-gallery-hud {
@@ -1234,6 +1356,15 @@
     .ring-nav-group,
     .ring-active-actions {
         justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .project-card-media {
+        margin: -24px -18px 18px -18px;
+    }
+    .project-card-media-btn {
+        width: calc(100% + 36px);
     }
 }
 

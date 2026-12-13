@@ -1173,3 +1173,24 @@ test('31. [RING-003] Deep-link slugs, RingMascot Strict CSP si carduri clicabile
         assert.ok(html.includes('project-card-media-btn'), `project-card-media-btn prezent in ${lang}`);
     }
 });
+
+test('32. [RING-004] Default Inel 3D pe mobil, comutator camera explicit, fara coliziune 1-proiect si spatiere carduri', () => {
+    const ringSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/RingGallery.js'), 'utf8');
+    const ringCss = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/ring-gallery.css'), 'utf8');
+    const mainCss = fs.readFileSync(path.join(ROOT_DIR, 'src/styles.css'), 'utf8');
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+
+    assert.ok(!ringSrc.includes('isNarrowViewport'), 'Inel 3D este implicit si pe mobil (fallback doar pe prefers-reduced-motion)');
+    assert.ok(ringSrc.includes("let currentView = prefersReducedMotion() ? 'cards' : 'ring';"), 'currentView porneste implicit pe ring');
+    assert.ok(indexHtml.includes('id="ringCameraTopBtn"') && indexHtml.includes('id="ringCameraPanoramaBtn"'), 'Comutator segmentat Vedere de sus / Panorama 3D');
+    assert.ok(indexHtml.includes('id="ringGalleryStage" data-camera="top" data-ring-count="7"'), 'stage are atribut initial data-ring-count');
+    assert.ok(ringSrc.includes("stage.setAttribute('data-ring-count'"), 'RingGallery sincronizeaza data-ring-count pe stage');
+    assert.ok(ringSrc.includes('singleHint') && ringSrc.includes('total <= 1 ? ui.singleHint : ui.dragHint'), 'Hint dedicat pentru filtrul cu 1 proiect');
+    assert.ok(ringCss.includes('.ring-gallery-stage[data-ring-count="1"][data-camera] .ring-mascot-pedestal'), 'Mascota centrala este ascunsa fara override de specificitate la count=1');
+    assert.ok(ringCss.includes('.ring-gallery-stage[data-ring-count="1"] .ring-orbital-halo'), 'Inelele orbitale coboara sub card la count=1');
+    assert.ok(!/@media \(max-width: 768px\)[\s\S]*?\.project-card-media/.test(ringCss), 'project-card-media nu schimba marginile la 768px inainte de padding-ul cardului (480px)');
+    assert.ok(/@media \(max-width: 480px\)[\s\S]*?\.project-card-media/.test(ringCss), 'project-card-media se aliniaza cu padding-ul cardului la 480px');
+    assert.ok(/\.ring-card-chip\s*\{[\s\S]*?text-overflow:\s*ellipsis/.test(ringCss), 'Chip-urile din cardul 3D nu sunt taiate brusc fara ellipsis');
+    assert.ok(/\.project-header\s*\{[\s\S]*?gap:\s*12px/.test(mainCss), 'Header-ul cardului clasic are gap explicit intre iconita si categorie');
+    assert.ok(/\.project-icon-badge\s*\{[\s\S]*?flex-shrink:\s*0/.test(mainCss), 'Iconita cardului clasic nu se comprima pe mobil');
+});

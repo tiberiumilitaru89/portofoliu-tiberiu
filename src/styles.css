@@ -1318,11 +1318,13 @@ img {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: 18px;
 }
 .project-icon-badge {
     width: 48px;
     height: 48px;
+    flex-shrink: 0;
     border-radius: var(--radius-sm);
     background: var(--accent-cyan-dim);
     color: var(--accent-cyan);
@@ -1338,6 +1340,9 @@ img {
     color: var(--accent-violet);
     letter-spacing: 0.05em;
     font-weight: 600;
+    text-align: right;
+    line-height: 1.35;
+    min-width: 0;
 }
 
 .project-title {
@@ -2826,9 +2831,10 @@ body.modal-open {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        padding-bottom: 6px;
+        padding: 8px 24px 10px 24px;
+        margin: -8px -24px 20px -24px;
+        scroll-padding-inline: 24px;
         gap: 8px;
-        margin-bottom: 24px;
         justify-content: flex-start;
     }
     .projects-filter-bar::-webkit-scrollbar {
@@ -2889,6 +2895,11 @@ body.modal-open {
     }
     .container {
         padding: 0 16px;
+    }
+    .projects-filter-bar {
+        padding: 8px 16px 10px 16px;
+        margin: -8px -16px 20px -16px;
+        scroll-padding-inline: 16px;
     }
     .hero-name {
         font-size: 2.1rem;

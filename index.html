@@ -469,13 +469,19 @@
                             <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
                             <span id="ringDragHint" data-i18n="ring_drag_hint">Trage stânga/dreapta sau folosește săgețile</span>
                         </span>
-                        <button type="button" id="ringCameraBtn" class="ring-camera-btn" title="Comută la vederea panoramică 3D" aria-pressed="true">
-                            <i class="fa-solid fa-cube" aria-hidden="true"></i>
-                            <span id="ringCameraBtnLabel" data-i18n="ring_camera_panorama">Panoramă 3D</span>
-                        </button>
+                        <div class="ring-camera-switch" role="group" aria-label="Unghi cameră 3D">
+                            <button type="button" id="ringCameraTopBtn" class="ring-camera-btn active" data-camera-mode="top" title="Comută la vederea orbitală de sus" aria-pressed="true">
+                                <i class="fa-solid fa-compass" aria-hidden="true"></i>
+                                <span data-i18n="ring_camera_top">Vedere de sus</span>
+                            </button>
+                            <button type="button" id="ringCameraPanoramaBtn" class="ring-camera-btn" data-camera-mode="panorama" title="Comută la vederea panoramică 3D" aria-pressed="false">
+                                <i class="fa-solid fa-cube" aria-hidden="true"></i>
+                                <span data-i18n="ring_camera_panorama">Panoramă 3D</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="ring-gallery-stage" id="ringGalleryStage" data-camera="top" tabindex="0" role="region" aria-label="Galerie circulară 3D cu proiectele portofoliului">
+                    <div class="ring-gallery-stage" id="ringGalleryStage" data-camera="top" data-ring-count="7" tabindex="0" role="region" aria-label="Galerie circulară 3D cu proiectele portofoliului">
                         <div class="ring-gallery-orbit">
                             <div class="ring-orbital-halo" aria-hidden="true"></div>
                             <div class="ring-orbital-halo ring-orbital-halo-outer" aria-hidden="true"></div>
