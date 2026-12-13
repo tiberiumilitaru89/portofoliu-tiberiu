@@ -1155,9 +1155,11 @@ test('31. [RING-003] Deep-link slugs, RingMascot Strict CSP si carduri clicabile
 
     const mascotSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/RingMascot.js'), 'utf8');
     const ringSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/RingGallery.js'), 'utf8');
+    const ringCss = fs.readFileSync(path.join(ROOT_DIR, 'src/gallery/ring-gallery.css'), 'utf8');
     assert.ok(!/\.innerHTML\b|\.outerHTML\b|\.style\.|Math\.random\s*\(/.test(mascotSrc), 'RingMascot fara innerHTML/style/Math.random');
-    assert.ok(mascotSrc.includes('ring-atom-base') && mascotSrc.includes('ring-atom-conduit'), 'Atom + fascicul date prezente in RingMascot');
-    assert.ok(ringSrc.includes('ring-spoke'), 'Fire radiale de date prezente in RingGallery');
+    assert.ok(mascotSrc.includes('ring-atom-base') && mascotSrc.includes('ring-atom-conduit') && mascotSrc.includes('ring-mascot-bob'), 'Atom + fascicul date + GPU bob wrapper prezente in RingMascot');
+    assert.ok(ringSrc.includes('ring-spoke') && ringSrc.includes('ensureRingInitialized'), 'Fire radiale si lazy-init mobil prezente in RingGallery');
+    assert.ok(!/@keyframes botFloat[\s\S]*?margin-bottom/.test(ringCss), 'botFloat anima doar transform (GPU compositor, zero reflow)');
 
     const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
     assert.ok(!indexHtml.includes('ringMascotPreviewBar'), 'Bannerul temporar de preview a fost curatat');

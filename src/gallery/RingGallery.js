@@ -115,13 +115,10 @@ export function initRingGallery({ getLang, onOpenProject }) {
 
     if (!section || !wrap || !stage || !carousel || !cardsGrid) return null;
 
-    const mascot = mascotMount
-        ? initRingMascot({
-            mount: mascotMount,
-            trackArea: wrap,
-            reducedMotion: prefersReducedMotion
-        })
-        : null;
+    /** @type {ReturnType<typeof initRingMascot> | null} */
+    let mascot = null;
+    let ringInitialized = false;
+    let observerAttached = false;
 
     let currentLang = getLang();
     let currentFilter = 'all';
@@ -158,6 +155,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
 
     const syncViewUi = () => {
         const isRing = currentView === 'ring';
+        if (isRing) ensureRingInitialized();
         wrap.classList.toggle('is-view-hidden', !isRing);
         cardsGrid.classList.toggle('is-view-hidden', isRing);
 
@@ -528,6 +526,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
     let lastOrbitTime = 0;
 
     const shouldAutoOrbit = () => (
+        ringInitialized &&
         currentView === 'ring' &&
         currentCamera === 'top' &&
         filteredProjects.length > 1 &&
@@ -736,27 +735,45 @@ export function initRingGallery({ getLang, onOpenProject }) {
         }
     }, { passive: false });
 
-    // Scroll-driven camera transition: Top View -> Panorama când secțiunea intră în viewport
-    if (typeof IntersectionObserver !== 'undefined' && !prefersReducedMotion()) {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (userLockedCamera) return;
-                entries.forEach((entry) => {
-                    const nextCam = entry.intersectionRatio >= 0.42 ? 'panorama' : 'top';
-                    if (nextCam !== currentCamera) {
-                        currentCamera = nextCam;
-                        syncCameraUi();
-                        if (currentCamera === 'panorama') {
-                            goToIndex(nearestIndexForAngle(currentAngleDeg), true);
-                        }
-                    }
-                });
-            },
-            { threshold: [0.08, 0.42, 0.7] }
-        );
-        observer.observe(wrap);
-    } else {
-        currentCamera = 'panorama';
+    // Lazy-init pe mobil (<640px) și reduced-motion: zero noduri DOM / timere până la activarea Inelului 3D
+    function ensureRingInitialized() {
+        if (ringInitialized) return;
+        ringInitialized = true;
+
+        if (mascotMount && !mascot) {
+            mascot = initRingMascot({
+                mount: mascotMount,
+                trackArea: wrap,
+                reducedMotion: prefersReducedMotion
+            });
+        }
+
+        if (!observerAttached) {
+            observerAttached = true;
+            if (typeof IntersectionObserver !== 'undefined' && !prefersReducedMotion()) {
+                const observer = new IntersectionObserver(
+                    (entries) => {
+                        if (userLockedCamera) return;
+                        entries.forEach((entry) => {
+                            const nextCam = entry.intersectionRatio >= 0.42 ? 'panorama' : 'top';
+                            if (nextCam !== currentCamera) {
+                                currentCamera = nextCam;
+                                syncCameraUi();
+                                if (currentCamera === 'panorama') {
+                                    goToIndex(nearestIndexForAngle(currentAngleDeg), true);
+                                }
+                            }
+                        });
+                    },
+                    { threshold: [0.08, 0.42, 0.7] }
+                );
+                observer.observe(wrap);
+            } else {
+                currentCamera = 'panorama';
+            }
+        }
+
+        renderCards();
     }
 
     // API public pentru filtrare, i18n și deep-link
@@ -767,12 +784,12 @@ export function initRingGallery({ getLang, onOpenProject }) {
             : PROJECTS.filter((p) => p.category === currentFilter);
         if (filteredProjects.length === 0) filteredProjects = [...PROJECTS];
         activeIndex = 0;
-        renderCards();
+        if (ringInitialized) renderCards();
     };
 
     const updateLanguage = (lang) => {
         currentLang = lang === 'en' ? 'en' : 'ro';
-        renderCards();
+        if (ringInitialized) renderCards();
     };
 
     /**
@@ -780,6 +797,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
      * @param {string} projectKey
      */
     const focusProjectByKey = (projectKey) => {
+        if (!ringInitialized) return;
         let idx = filteredProjects.findIndex((p) => p.key === projectKey);
         if (idx < 0 && currentFilter !== 'all') {
             setFilter('all');
@@ -793,8 +811,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
         }
     };
 
-    // Inițializare
-    renderCards();
+    // Inițializare (pe mobil <640px sau reduced-motion, inelul rămâne lazy până la click pe „Inel 3D”)
     syncViewUi();
 
     return {

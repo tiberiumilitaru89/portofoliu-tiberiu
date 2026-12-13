@@ -257,11 +257,14 @@ export function initRingMascot({ mount, trackArea, reducedMotion }) {
         conduit.appendChild(pulse);
     }
 
-    // 3. Cyber-Bot flotant deasupra Atomului (urmărește cursorul)
+    // 3. Cyber-Bot flotant deasupra Atomului (wrapper interior pentru float 100% GPU compositor)
     const figure = document.createElement('div');
     figure.className = 'ring-mascot-figure';
+    const bobWrap = document.createElement('div');
+    bobWrap.className = 'ring-mascot-bob';
     const botRig = buildCyberBotSvg();
-    figure.appendChild(botRig.svg);
+    bobWrap.appendChild(botRig.svg);
+    figure.appendChild(bobWrap);
 
     mount.replaceChildren(atomBase, conduit, figure);
 
