@@ -177,7 +177,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.05s;
     will-change: transform;
 }
 
@@ -226,7 +226,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    transition: transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.09s, opacity 0.6s ease;
 }
 
 .ring-gallery-stage[data-camera="top"] .ring-mascot-pedestal {
@@ -439,7 +439,7 @@
     );
     border-radius: 999px;
     opacity: 0.62;
-    transition: opacity 0.35s ease, box-shadow 0.35s ease;
+    transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.75s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Panglică orizontală pe podea ca firul să fie clar vizibil și din Vedere de sus */
@@ -642,7 +642,11 @@
     cursor: pointer;
     backface-visibility: hidden;
     opacity: 0.78;
-    transition: opacity 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    transition:
+        opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.75s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ring-card:hover {
@@ -1344,6 +1348,7 @@
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
     .ring-gallery-orbit,
+    .ring-mascot-pedestal,
     .ring-card,
     .ring-card-img,
     .project-card-thumb,

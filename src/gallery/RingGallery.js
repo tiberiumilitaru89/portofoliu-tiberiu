@@ -189,7 +189,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
             }
         }
 
-        const duration = (instant || prefersReducedMotion()) ? 0 : 620;
+        const duration = (instant || prefersReducedMotion()) ? 0 : 1050;
         activeAnim = carousel.animate(
             [
                 { transform: `rotateY(${fromDeg}deg)` },
@@ -197,7 +197,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
             ],
             {
                 duration,
-                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
                 fill: 'forwards'
             }
         );
@@ -707,7 +707,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
         const now = performance.now();
         const dt = Math.max(now - lastPointerTime, 1);
         const deltaX = e.clientX - lastPointerX;
-        const sensitivity = 0.24;
+        const sensitivity = 0.18;
         velocityDegPerMs = (deltaX * sensitivity) / dt;
         lastPointerX = e.clientX;
         lastPointerTime = now;
@@ -733,8 +733,8 @@ export function initRingGallery({ getLang, onOpenProject }) {
             suppressClickUntil = Date.now() + 260;
             const total = filteredProjects.length;
             const stepDeg = 360 / Math.max(total, 1);
-            // Proiectăm inerția din viteza flick-ului (max ±2 carduri)
-            const inertiaDeg = Math.max(-stepDeg * 1.6, Math.min(stepDeg * 1.6, velocityDegPerMs * 160));
+            // Proiectăm inerția din viteza flick-ului (max ±1.2 carduri, decelerare fluidă stil Apple)
+            const inertiaDeg = Math.max(-stepDeg * 1.2, Math.min(stepDeg * 1.2, velocityDegPerMs * 130));
             const projectedAngle = currentAngleDeg + inertiaDeg;
             const targetSlot = Math.round(projectedAngle / stepDeg);
             const targetAngle = targetSlot * stepDeg;
@@ -759,7 +759,7 @@ export function initRingGallery({ getLang, onOpenProject }) {
         if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.3 && Math.abs(e.deltaX) >= 18) {
             e.preventDefault();
             const now = Date.now();
-            if (now - lastWheelStepAt < 280) return;
+            if (now - lastWheelStepAt < 480) return;
             lastWheelStepAt = now;
             stepBy(e.deltaX > 0 ? 1 : -1);
         }
