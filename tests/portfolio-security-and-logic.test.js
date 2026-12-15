@@ -603,7 +603,7 @@ test('15. [CONTENT-002] Faptele-cheie ale fiecărui proiect există în sursa un
     const mustShare = {
         proj1: ['Puppeteer', 'Stripe', 'Firestore', 'Node.js 22'],
         proj2: ['Astro 7', 'Supabase', 'EuPlătesc', 'AES-256-GCM'],
-        proj3: ['Next.js 16', 'Cloudflare', 'Turso', 'Netopia'],
+        proj3: ['Next.js 16', 'Cloudflare', 'Turso', 'NETOPIA'],
         proj4: ['Next.js 16', 'Supabase', 'HMAC-SHA256', 'Formular 230'],
         proj6: ['Astro 7', 'Supabase', 'AES-256-GCM', 'WebP'],
         proj7: ['Next.js 16', 'Supabase', 'Sharp', 'Zod']

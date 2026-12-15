@@ -22,7 +22,7 @@ export const PROJECTS = [
     "icon": "fa-toolbox",
     "previewImage": "/projects/proj3.webp",
     "links": {
-      "live": "https://instalbloc.ro",
+      "live": "https://www.instalbloc.ro",
       "github": null,
       "private": false
     },
@@ -46,10 +46,10 @@ export const PROJECTS = [
       "desc": "Platformă enterprise Full-Stack dedicată asociațiilor de proprietari, locatarilor și prestatorilor tehnici autorizați, eliminând timpii morți la intervenții, oferind dispecerat centralizat și gestiune automată a abonamentelor și plăților.",
       "badge": "SaaS / PropTech & Marketplace (2026)",
       "challenge": "Asociațiile de proprietari și clienții independenți se confruntau cu timpi mari de răspuns la avarii tehnice, lipsă de meșteri autorizați pe județe/domenii și absența unui sistem centralizat de evidență financiară, abonamente și raportare executivă.",
-      "architecture": "Arhitectură Cloud Zero-Defect pe Next.js 16 Edge SSR rulat pe Cloudflare Workers prin OpenNext (cu @libsql/isomorphic-ws și @aws-sdk izolate extern), suport PWA nativ pentru operare mobilă și offline (sw.js, manifest.json, prompt instalare), persistență distribuită pe Turso Cloud (LibSQL) cu Drizzle ORM, validare Zod și tabelă dedicată audit_logs. Stocare foto în Cloudflare R2 (zero cost egress) cu compresie automată WebP pe client (Canvas API, <200KB). Telemetrie dublă Google Analytics 4 (G-NVLRZGRMGP) & Microsoft Clarity (z6ajzshxok) cu politică CSP strictă bazată pe Nonce criptografic per-request și mascare automată PII în formulare conform GDPR. Digest executiv săptămânal automatizat pe e-mail cu integrare directă Google Analytics Data API prin schimb de token JWT nativ în Edge fără SDK-uri grele. Modul de plăți securizate Netopia XML criptat AES-256/RSA cu webhook IPN (node:crypto), gestiune abonamente lunare și emitere automată de facturi. Arhitectură dual-role cu izolare strictă a Dispeceratului General Super-Admin, telemetrie financiară în timp real, monitorizare deficite prestatori per județ/domeniu (< 3 prestatori), regulă anti-abuz de plafonare la maximum 3 modificări de ofertă cu protecție anti-spoofing pe sesiune, exporturi CSV conforme RFC-4180 cu UTF-8 BOM pentru compatibilitate nativă Excel, profil utilizator cu gestiune abonament și ștergere cont conform GDPR, centru de rapoarte modulare pe email (Resend API), autentificare prin sesiuni HMAC-SHA256 (timingSafeEqual) și coduri OTP CSPRNG, FSM determinist în 4 etape cu fereastră exclusivă de decizie de 6 ore pentru locatari la avariile QR, garanție legală 12 luni cu PV de recepție, dispecerat cron Cloudflare Workers cu 2 declanșatoare native (0 * * * * orar pentru SLA 96h și 0 7 * * 1 lunea la 07:00 UTC pentru digestul săptămânal), digest executiv automatizat cu atașamente duale securizate (export CSV RFC-4180 cu protecție activă anti-injectare CWE-1236 și dashboard HTML interactiv standalone offline cu căutare instantă în client), șablon de email compact <10KB cu fluid tables mobile-first pentru eliminarea completă a trunchierii Gmail (zero clipping) și conformitate WCAG 2.2 AA pe dispozitive mobile.",
+      "architecture": "Arhitectură Cloud Zero-Defect pe Next.js 16 Edge SSR rulat pe Cloudflare Workers prin OpenNext (cu @libsql/isomorphic-ws și @aws-sdk izolate extern), suport PWA nativ pentru operare mobilă și offline (sw.js, manifest.json, prompt instalare), persistență distribuită pe Turso Cloud (LibSQL) cu Drizzle ORM, validare Zod și tabelă dedicată audit_logs. Stocare foto în Cloudflare R2 (zero cost egress) cu compresie automată WebP pe client (Canvas API, <200KB). Telemetrie dublă Google Analytics 4 (G-NVLRZGRMGP) & Microsoft Clarity (z6ajzshxok) cu politică CSP strictă bazată pe Nonce criptografic per-request și mascare automată PII în formulare conform GDPR. Digest executiv săptămânal automatizat pe e-mail cu integrare directă Google Analytics Data API prin schimb de token JWT nativ în Edge fără SDK-uri grele. Plăți cu cardul prin NETOPIA Payments API v2 (REST) cu IPN semnat JWT RS512 verificat în node:crypto și confirmare server-to-server /operation/status, abonamente lunare fără debitare recurentă (reminder de reînnoire pe email) și facturi emise exclusiv la confirmarea plății. Protecție anti-bot Cloudflare Turnstile pe raportare QR, înregistrare și autentificare, monitorizare erori cu Sentry. Arhitectură dual-role cu izolare strictă a Dispeceratului General Super-Admin, telemetrie financiară în timp real, monitorizare deficite prestatori per județ/domeniu (< 3 prestatori), regulă anti-abuz de plafonare la maximum 3 modificări de ofertă cu protecție anti-spoofing pe sesiune, exporturi CSV conforme RFC-4180 cu UTF-8 BOM pentru compatibilitate nativă Excel, profil utilizator cu gestiune abonament și ștergere cont conform GDPR, centru de rapoarte modulare pe email (Resend API), autentificare prin sesiuni HMAC-SHA256 (timingSafeEqual) și coduri OTP CSPRNG, FSM determinist cu tranziții atomice (pe avariile QR din spațiul comun decide exclusiv administratorul asociației, pe cele din apartament locatarul prin link personal), garanție legală 12 luni cu PV de recepție, dispecerat cron Cloudflare Workers cu 2 declanșatoare native (0 * * * * orar pentru SLA 96h și 0 7 * * 1 lunea la 07:00 UTC pentru digestul săptămânal), digest executiv automatizat cu atașamente duale securizate (export CSV RFC-4180 cu protecție activă anti-injectare CWE-1236 și dashboard HTML interactiv standalone offline cu căutare instantă în client), șablon de email compact <10KB cu fluid tables mobile-first pentru eliminarea completă a trunchierii Gmail (zero clipping) și conformitate WCAG 2.2 AA pe dispozitive mobile.",
       "results": [
         "Scor Google PageSpeed 98-100 (Desktop 99/100, Mobile 98/100) cu optimizare Core Web Vitals (LCP redus la 1.1s, CLS 0, Edge SSR pe Cloudflare Workers cu OpenNext).",
-        "Status: Live / Operațional în producție pe Cloudflare Workers & Cloudflare R2 (https://instalbloc.ro).",
+        "Status: Live / Operațional în producție pe Cloudflare Workers & Cloudflare R2 (https://www.instalbloc.ro).",
         "Digest executiv automatizat pe Edge Cron (0 7 * * 1) cu atașamente duale securizate: CSV RFC-4180 (apărare CWE-1236) și dashboard HTML interactiv standalone offline.",
         "Șablon email compact (<10KB) cu fluid tables mobile-first: elimină 100% trunchierea Gmail ([Message clipped]) și asigură touch targets conforme WCAG 2.2 AA (min 44px).",
         "Telemetrie dublă GA4 & Microsoft Clarity cu CSP Nonce per-request și protecție GDPR (anonimizare IP & mascare automată PII).",
@@ -57,10 +57,11 @@ export const PROJECTS = [
         "Trasabilitate și conformitate: tabelă dedicată audit_logs în Turso DB pentru jurnalizarea atomară a tuturor evenimentelor critice.",
         "Daemon orar autonom pe Cloudflare Edge (0 * * * *) pentru recepție tacită automată la 72h și monitorizare SLA critic la 96h.",
         "Garanție de conformitate legală pe 12 luni și Proces-Verbal de Recepție generabil digital pentru fiecare lucrare finalizată.",
-        "Fereastră exclusivă de 6 ore acordată locatarilor pe sesizările QR de apartament înainte de posibilitatea intervenției administratorului de bloc.",
+        "Roluri separate: locatar QR fără cont (gratuit, plătește asociația), cont personal, prestator și Super-Admin; pe avariile din spațiul comun decide exclusiv administratorul asociației.",
+        "Conformitate GDPR: pagină dedicată, export al datelor personale, ștergere cont și retenție limitată la 12 luni pentru datele locatarilor QR după închidere.",
         "Suport PWA nativ complet: offline caching, service worker dedicat, iconițe maskable și flux rapid de instalare pe ecranul principal.",
         "Dispecerat General Super-Admin: telemetrie financiară (3 lei/ap.), hartă deficite prestatori pe 41 de județe și rapoarte email modulare.",
-        "Gestiune financiară completă: abonamente lunare (100 lei prestator), plăți securizate Netopia XML (AES-256/RSA) și facturare automată.",
+        "Tarife transparente: 3 lei/apartament (minim 30 lei/asociație), 15 lei/lună prestator, 10 lei/lună client independent; plăți NETOPIA v2 și facturare la confirmarea plății.",
         "Regulă anti-abuz și anti-spoofing: plafonare strictă la maximum 3 modificări de ofertă per solicitare și verificare fermă de sesiune.",
         "Exporturi CSV RFC-4180 cu UTF-8 BOM: deschidere directă în Microsoft Excel cu diacritice românești 100% conservate.",
         "Pipeline multimedia eficient: compresie WebP nativă pe client (Canvas) și stocare securizată în Cloudflare R2 cu 0 taxe egress și ștergere automată a fișierelor orfane.",
@@ -76,7 +77,9 @@ export const PROJECTS = [
         "Audit Logs",
         "Drizzle ORM",
         "TypeScript (Zero-Any)",
-        "Netopia IPN (AES-256)",
+        "NETOPIA API v2 (IPN JWT)",
+        "Cloudflare Turnstile",
+        "Sentry",
         "HMAC-SHA256 Auth",
         "RFC-4180 CSV BOM",
         "Resend Email"
@@ -98,10 +101,10 @@ export const PROJECTS = [
       "desc": "Enterprise Full-Stack field service platform engineered for property associations, residents, and verified service contractors, eliminating dispatch delays with a unified command center, automated subscriptions, and payment processing.",
       "badge": "SaaS / PropTech & Marketplace (2026)",
       "challenge": "Homeowners associations and independent clients suffered from delayed responses to technical emergencies, lack of verified contractors by county and trade domain, and absence of a unified executive dashboard with financial telemetry, subscriptions, and automated reporting.",
-      "architecture": "Cloud Zero-Defect Architecture on Next.js 16 Edge SSR hosted on Cloudflare Workers via OpenNext (with @libsql/isomorphic-ws and @aws-sdk bundled as externals), native PWA support for offline and mobile operation (sw.js, manifest.json, install prompt), distributed persistence on Turso Cloud (LibSQL) with Drizzle ORM, Zod runtime validation, and dedicated audit_logs table. Object media storage on Cloudflare R2 (zero egress fees) with client-side Canvas WebP compression (<200KB). Dual telemetry via Google Analytics 4 (G-NVLRZGRMGP) & Microsoft Clarity (z6ajzshxok) governed by a strict Content Security Policy with per-request cryptographic Nonce and automated GDPR PII masking. Automated weekly executive digest with audience metrics queried directly from the Google Analytics Data API via native Edge JWT exchange without heavy SDK bloat. Secure Netopia XML payment engine with AES-256/RSA encryption and IPN webhook (node:crypto), monthly subscription management, and automated invoicing. Dual-role architecture with strict Super-Admin command center isolation, real-time revenue telemetry, county/trade contractor deficit monitoring (< 3 contractors), anti-spoofing session verification with max-3 offer revisions cap, RFC-4180 CSV exports with UTF-8 BOM, user profile section with subscription management and GDPR deletion, modular email reporting digests via Resend API, cryptographic HMAC-SHA256 sessions with CSPRNG OTP generation, deterministic 4-stage FSM with 6h exclusive resident decision window on QR incidents, 12-month legal guarantee certificate with formal handover report, and Cloudflare Workers scheduled edge cron with dual active triggers (0 * * * * hourly for 96h SLA and 0 7 * * 1 Mondays at 07:00 UTC for executive digest), weekly digest with dual secure attachments (RFC-4180 CSV export with active CWE-1236 injection defense and standalone interactive offline HTML dashboard with instant client-side search), compact mobile-first fluid table email layout (<10KB) completely preventing Gmail clipping, and WCAG 2.2 AA mobile touch target compliance.",
+      "architecture": "Cloud Zero-Defect Architecture on Next.js 16 Edge SSR hosted on Cloudflare Workers via OpenNext (with @libsql/isomorphic-ws and @aws-sdk bundled as externals), native PWA support for offline and mobile operation (sw.js, manifest.json, install prompt), distributed persistence on Turso Cloud (LibSQL) with Drizzle ORM, Zod runtime validation, and dedicated audit_logs table. Object media storage on Cloudflare R2 (zero egress fees) with client-side Canvas WebP compression (<200KB). Dual telemetry via Google Analytics 4 (G-NVLRZGRMGP) & Microsoft Clarity (z6ajzshxok) governed by a strict Content Security Policy with per-request cryptographic Nonce and automated GDPR PII masking. Automated weekly executive digest with audience metrics queried directly from the Google Analytics Data API via native Edge JWT exchange without heavy SDK bloat. Card payments via NETOPIA Payments API v2 (REST) with RS512 JWT-signed IPN verified in node:crypto and server-to-server /operation/status confirmation, monthly subscriptions without recurring charges (email renewal reminder), and invoices issued only on confirmed payment. Cloudflare Turnstile anti-bot protection on QR reporting, registration and login, plus Sentry error monitoring. Dual-role architecture with strict Super-Admin command center isolation, real-time revenue telemetry, county/trade contractor deficit monitoring (< 3 contractors), anti-spoofing session verification with max-3 offer revisions cap, RFC-4180 CSV exports with UTF-8 BOM, user profile section with subscription management and GDPR deletion, modular email reporting digests via Resend API, cryptographic HMAC-SHA256 sessions with CSPRNG OTP generation, deterministic FSM with atomic transitions (common-area QR incidents decided exclusively by the association admin, in-apartment incidents by the resident via a personal link), 12-month legal guarantee certificate with formal handover report, and Cloudflare Workers scheduled edge cron with dual active triggers (0 * * * * hourly for 96h SLA and 0 7 * * 1 Mondays at 07:00 UTC for executive digest), weekly digest with dual secure attachments (RFC-4180 CSV export with active CWE-1236 injection defense and standalone interactive offline HTML dashboard with instant client-side search), compact mobile-first fluid table email layout (<10KB) completely preventing Gmail clipping, and WCAG 2.2 AA mobile touch target compliance.",
       "results": [
         "Google PageSpeed 98-100 score (Desktop 99/100, Mobile 98/100) with Core Web Vitals optimization (LCP reduced to 1.1s, CLS 0, Edge SSR on Cloudflare Workers via OpenNext).",
-        "Status: Live & Operational in production on Cloudflare Workers & Cloudflare R2 (https://instalbloc.ro).",
+        "Status: Live & Operational in production on Cloudflare Workers & Cloudflare R2 (https://www.instalbloc.ro).",
         "Automated executive digest on Edge Cron (0 7 * * 1) with dual secure attachments: RFC-4180 CSV (CWE-1236 defense) and standalone interactive offline HTML dashboard.",
         "Compact email template (<10KB) with mobile-first fluid tables: 100% immune to Gmail clipping ([Message clipped]) and fully WCAG 2.2 AA compliant (min 44px touch targets).",
         "Dual GA4 & Microsoft Clarity telemetry with per-request CSP Nonce and strict GDPR compliance (IP anonymization & automated PII form masking).",
@@ -109,10 +112,11 @@ export const PROJECTS = [
         "Traceability & compliance: dedicated audit_logs ledger table in Turso DB recording all critical system transitions.",
         "Autonomous hourly Cloudflare Edge cron daemon (0 * * * *) enforcing 72h tacit completion and 96h SLA escalation alerts.",
         "12-month legal warranty certificate and digital formal handover report generated for each completed job.",
-        "6-hour exclusive resident decision window on QR apartment incident reports prior to HOA admin assignment.",
+        "Separate roles: account-free QR resident (free, paid by the association), personal account, contractor and Super-Admin; common-area incidents are decided exclusively by the association admin.",
+        "GDPR compliance: dedicated page, personal data export, account deletion and 12-month retention cap for QR resident data after closure.",
         "Native PWA implementation: offline caching, dedicated service worker, maskable icons, and mobile home screen installation.",
         "Unified Super-Admin Command Center: revenue telemetry (3 RON/unit), 41-county contractor deficit monitoring, and modular email digests.",
-        "End-to-End Billing: monthly subscription tiers (100 RON/contractor), encrypted Netopia XML checkout (AES-256/RSA), and automated invoices.",
+        "Transparent pricing: 3 RON/apartment (30 RON/association minimum), 15 RON/month contractor, 10 RON/month independent client; NETOPIA v2 checkout and invoicing on confirmed payment.",
         "Anti-Abuse & Anti-Spoofing: strict ceiling of max 3 offer revisions per request and robust cryptographic session authorization.",
         "RFC-4180 CSV Exports with UTF-8 BOM: seamless native Excel opening preserving Romanian diacritics without character corruption.",
         "Optimized Media Pipeline: client-side WebP compression and secure Cloudflare R2 storage with zero egress fees and automated orphan cleanup.",
@@ -128,7 +132,9 @@ export const PROJECTS = [
         "Audit Logs",
         "Drizzle ORM",
         "TypeScript (Zero-Any)",
-        "Netopia IPN (AES-256)",
+        "NETOPIA API v2 (IPN JWT)",
+        "Cloudflare Turnstile",
+        "Sentry",
         "HMAC-SHA256 Auth",
         "RFC-4180 CSV BOM",
         "Resend Email"
@@ -615,7 +621,7 @@ export const PROJECTS = [
     "icon": "fa-palette",
     "previewImage": "/projects/proj7.webp",
     "links": {
-      "live": "https://bogdan-costin-georgescu.vercel.app",
+      "live": "https://bogdan-costin-georgescu-fundal.vercel.app",
       "github": null,
       "private": true
     },
@@ -639,13 +645,13 @@ export const PROJECTS = [
       "desc": "Platformă web completă pentru un atelier de pictură contemporană: prezentare curatorială White Cube, inspecție detaliată a lucrărilor, achiziție directă prin rezervare atomică 48h sau ofertă de preț, plus estimator interactiv pentru comenzi personalizate cu încărcare de fotografie de referință.",
       "badge": "Web App / Artă & E-Commerce (2026)",
       "challenge": "Prezentarea fidelă a lucrărilor originale în ulei pe pânză și gestionarea sigură a rezervărilor, ofertelor de preț, codurilor promoționale și comenzilor personalizate fără procesator de carduri integrat.",
-      "architecture": "Next.js 16 (App Router, Turbopack) cu React 19, TypeScript strict și Tailwind CSS 4, conectat la Supabase (PostgreSQL cu ENABLE și FORCE ROW LEVEL SECURITY pe toate tabelele publice și funcții RPC SECURITY DEFINER cu search_path gol). Pipeline de imagini cu Sharp (validare Magic Bytes, limitInputPixels, conversie WebP, ștergere EXIF și bucket privat pentru referințe). Panou de administrare (/admin) protejat cu cookie __Host-atelier-auth, CSP cu nonce per-request (src/proxy.ts), loguri append-only (audit_logs), protecție anti-SSRF IPv4/IPv6 pe 128 de biți pentru notificări webhook, validare Zod și notificări pe email via Nodemailer.",
+      "architecture": "Next.js 16 (App Router, Turbopack) cu React 19, TypeScript strict și Tailwind CSS 4, conectat la Supabase (PostgreSQL cu ENABLE și FORCE ROW LEVEL SECURITY pe toate tabelele publice și funcții RPC SECURITY DEFINER cu search_path gol). Pipeline de imagini cu Sharp (validare Magic Bytes, limitInputPixels, conversie WebP, ștergere EXIF) și livrare media prin Cloudflare R2 cu variante imutabile thumb/full (semnare SigV4 nativă, fără SDK). Panou de administrare (/admin) protejat cu cookie __Host-atelier-auth, CSP cu nonce per-request (src/proxy.ts), loguri append-only (audit_logs), protecție anti-SSRF IPv4/IPv6 pe 128 de biți pentru notificări webhook, validare Zod și notificări pe email via Nodemailer.",
       "results": [
         "Catalog interactiv cu filtrare după categorie/disponibilitate, lupă de inspecție și simulator pe perete (culori de perete, iluminare caldă și stiluri de ramă).",
         "Rezervări atomice pe 48 de ore și oferte de preț prin RPC-uri securizate în PostgreSQL, cu blocarea cumulării reducerilor pe Tabloul Lunii.",
         "Estimator de comenzi personalizate cu upload securizat (max 5 MB, re-codificare WebP prin Sharp) și contract printabil conform Legii 8/1996 (datele CI/CNP rămân strict în browser).",
         "Panou administrativ izolat cu CSP strict pe bază de nonce, audit_logs append-only, protecție anti-SSRF și teste automate Vitest.",
-        "Status: Live pe Vercel (https://bogdan-costin-georgescu.vercel.app); codul sursă este privat (fără domeniu propriu încă)."
+        "Status: Preview live pe Vercel (https://bogdan-costin-georgescu-fundal.vercel.app), în pregătire pentru lansarea pe domeniul propriu; codul sursă este privat."
       ],
       "stack": [
         "Next.js 16",
@@ -653,6 +659,7 @@ export const PROJECTS = [
         "TypeScript",
         "Tailwind CSS 4",
         "Supabase (PostgreSQL + RLS)",
+        "Cloudflare R2",
         "Sharp (WebP)",
         "Zod",
         "Nodemailer"
@@ -676,13 +683,13 @@ export const PROJECTS = [
       "desc": "Full-stack web platform for a contemporary painting studio: White Cube curatorial presentation, detailed artwork inspection, direct acquisition via 48-hour atomic reservation or price offer, plus an interactive commission estimator with reference photo upload.",
       "badge": "Web App / Art & E-Commerce (2026)",
       "challenge": "Presenting original oil-on-canvas artworks faithfully while safely handling reservations, price offers, promo codes and custom commissions without an on-site card processor.",
-      "architecture": "Next.js 16 (App Router, Turbopack) with React 19, strict TypeScript and Tailwind CSS 4, backed by Supabase (PostgreSQL with ENABLE and FORCE ROW LEVEL SECURITY across all public tables and SECURITY DEFINER RPC functions with empty search_path). Image pipeline powered by Sharp (Magic Bytes checks, limitInputPixels, WebP conversion, EXIF stripping and a private bucket for commission references). Admin console (/admin) protected with __Host-atelier-auth cookie, per-request CSP nonce (src/proxy.ts), append-only audit_logs, 128-bit IPv4/IPv6 anti-SSRF protection for webhook alerts, Zod validation and email notifications via Nodemailer.",
+      "architecture": "Next.js 16 (App Router, Turbopack) with React 19, strict TypeScript and Tailwind CSS 4, backed by Supabase (PostgreSQL with ENABLE and FORCE ROW LEVEL SECURITY across all public tables and SECURITY DEFINER RPC functions with empty search_path). Image pipeline powered by Sharp (Magic Bytes checks, limitInputPixels, WebP conversion, EXIF stripping) with media delivery via Cloudflare R2 and immutable thumb/full variants (native SigV4 signing, no SDK). Admin console (/admin) protected with __Host-atelier-auth cookie, per-request CSP nonce (src/proxy.ts), append-only audit_logs, 128-bit IPv4/IPv6 anti-SSRF protection for webhook alerts, Zod validation and email notifications via Nodemailer.",
       "results": [
         "Interactive catalog with category/availability filters, inspection loupe and wall room simulator (wall colors, warm lighting and frame styles).",
         "48-hour atomic reservations and price offers enforced by PostgreSQL RPCs, preventing promo code stacking on Artwork of the Month.",
         "Custom commission estimator with secure photo upload (5 MB max, Sharp WebP re-encoding) and printable contract under Law 8/1996 (optional ID data stays browser-only).",
         "Hardened admin console with per-request nonce CSP, append-only audit_logs, anti-SSRF webhook guard and automated Vitest coverage.",
-        "Status: Live on Vercel (https://bogdan-costin-georgescu.vercel.app); source code is private (no custom domain yet)."
+        "Status: Live preview on Vercel (https://bogdan-costin-georgescu-fundal.vercel.app), being prepared for launch on its own domain; source code is private."
       ],
       "stack": [
         "Next.js 16",
@@ -690,6 +697,7 @@ export const PROJECTS = [
         "TypeScript",
         "Tailwind CSS 4",
         "Supabase (PostgreSQL + RLS)",
+        "Cloudflare R2",
         "Sharp (WebP)",
         "Zod",
         "Nodemailer"
