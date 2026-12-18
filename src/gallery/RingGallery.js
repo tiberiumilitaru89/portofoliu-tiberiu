@@ -343,6 +343,12 @@ export function initRingGallery({ getLang, onOpenProject }) {
             const img = document.createElement('img');
             img.className = 'ring-card-img';
             img.src = previewSrc;
+            // Variante 320w/480w generate din același WebP (proj*-320.webp); cardul afișat are 244-304px, deci 640w e necesar doar pe ecrane dense.
+            if (/^\/projects\/[\w-]+\.webp$/.test(previewSrc)) {
+                const base = previewSrc.replace(/\.webp$/, '');
+                img.srcset = `${base}-320.webp 320w, ${base}-480.webp 480w, ${previewSrc} 640w`;
+                img.sizes = '(max-width: 639px) 244px, (max-width: 1024px) 266px, 304px';
+            }
             img.alt = copy.title;
             img.width = 640;
             img.height = 360;
@@ -402,7 +408,6 @@ export function initRingGallery({ getLang, onOpenProject }) {
             card.setAttribute('data-category', project.category);
             card.setAttribute('tabindex', '0');
             card.setAttribute('role', 'button');
-            card.setAttribute('aria-label', `${copy.title} — ${ui.detailsBtn}`);
 
             const preview = createPreviewElement(project, lang);
 
@@ -428,6 +433,13 @@ export function initRingGallery({ getLang, onOpenProject }) {
 
             body.append(cat, title, chips);
             card.append(preview, body);
+            // WCAG 2.5.3: numele accesibil conține textul vizibil al cardului (host, badge, titlu, etichete), urmat de acțiune.
+            // Spații între frații flex (nu se randează): textul vizibil are cuvinte separate și pentru cititoare de ecran și pentru axe.
+            [card, ...card.querySelectorAll('.ring-card-preview, .ring-chrome, .ring-mockup-canvas, .ring-card-body, .ring-card-chips')].forEach((box) => {
+                Array.from(box.children).forEach((child) => child.after(document.createTextNode(' ')));
+            });
+            const visibleText = (card.textContent || '').replace(/\s+/g, ' ').trim();
+            card.setAttribute('aria-label', `${visibleText} — ${ui.detailsBtn}`);
 
             const activateCard = () => {
                 if (Date.now() < suppressClickUntil) return;

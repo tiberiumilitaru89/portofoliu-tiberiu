@@ -1156,22 +1156,43 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 8px;
-    margin-top: 14px;
+    gap: 0;
+    margin-top: 10px;
 }
 
+/* Zonă de atingere 24x24 (WCAG 2.5.8); punctul vizual de 10px stă în ::after. */
 .ring-dot {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    transition: width 0.25s ease;
+}
+
+.ring-dot::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
     width: 10px;
     height: 10px;
-    padding: 0;
+    transform: translate(-50%, -50%);
     border-radius: 999px;
     border: 1px solid rgba(148, 163, 184, 0.45);
     background: transparent;
-    cursor: pointer;
     transition: all 0.25s ease;
 }
 
 .ring-dot.active {
+    width: 38px;
+}
+
+.ring-dot.active::after {
     width: 28px;
     background: var(--accent-cyan);
     border-color: var(--accent-cyan);
@@ -1353,6 +1374,7 @@
     .ring-card-img,
     .project-card-thumb,
     .ring-dot,
+    .ring-dot::after,
     .ring-spoke {
         transition: none;
     }
