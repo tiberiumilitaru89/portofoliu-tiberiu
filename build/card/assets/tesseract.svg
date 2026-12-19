@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="tessGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="tessGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer Isometric Cube -->
+  <polygon points="100,22 168,61 168,139 100,178 32,139 32,61" stroke="url(#tessGrad1)" stroke-width="2.5" stroke-linejoin="round" filter="url(#neonGlow)"/>
+  
+  <!-- Outer Cube Internal Axes -->
+  <line x1="100" y1="100" x2="100" y2="22" stroke="url(#tessGrad1)" stroke-width="1.8" stroke-dasharray="2 1"/>
+  <line x1="100" y1="100" x2="168" y2="139" stroke="url(#tessGrad1)" stroke-width="1.8" stroke-dasharray="2 1"/>
+  <line x1="100" y1="100" x2="32" y2="139" stroke="url(#tessGrad1)" stroke-width="1.8" stroke-dasharray="2 1"/>
+
+  <!-- Inner Isometric Cube (Scaled 0.5) -->
+  <polygon points="100,61 134,80 134,120 100,139 66,120 66,80" stroke="url(#tessGrad2)" stroke-width="2" stroke-linejoin="round" filter="url(#neonGlow)"/>
+  
+  <!-- Inner Cube Internal Axes -->
+  <line x1="100" y1="100" x2="100" y2="61" stroke="url(#tessGrad2)" stroke-width="1.4"/>
+  <line x1="100" y1="100" x2="134" y2="120" stroke="url(#tessGrad2)" stroke-width="1.4"/>
+  <line x1="100" y1="100" x2="66" y2="120" stroke="url(#tessGrad2)" stroke-width="1.4"/>
+
+  <!-- 4D Hyper-edges (connecting outer vertices to inner vertices) -->
+  <line x1="100" y1="22" x2="100" y2="61" stroke="#00f0ff" stroke-width="1.5" opacity="0.85"/>
+  <line x1="168" y1="61" x2="134" y2="80" stroke="#38bdf8" stroke-width="1.5" opacity="0.85"/>
+  <line x1="168" y1="139" x2="134" y2="120" stroke="#818cf8" stroke-width="1.5" opacity="0.85"/>
+  <line x1="100" y1="178" x2="100" y2="139" stroke="#a855f7" stroke-width="1.5" opacity="0.85"/>
+  <line x1="32" y1="139" x2="66" y2="120" stroke="#818cf8" stroke-width="1.5" opacity="0.85"/>
+  <line x1="32" y1="61" x2="66" y2="80" stroke="#38bdf8" stroke-width="1.5" opacity="0.85"/>
+
+  <!-- 16 Vertices (Quantum Nodes with Glow) -->
+  <!-- Outer Vertices -->
+  <circle cx="100" cy="22" r="3.5" fill="#ffffff" stroke="#00f0ff" stroke-width="1.5"/>
+  <circle cx="168" cy="61" r="3.5" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+  <circle cx="168" cy="139" r="3.5" fill="#ffffff" stroke="#818cf8" stroke-width="1.5"/>
+  <circle cx="100" cy="178" r="3.5" fill="#ffffff" stroke="#a855f7" stroke-width="1.5"/>
+  <circle cx="32" cy="139" r="3.5" fill="#ffffff" stroke="#818cf8" stroke-width="1.5"/>
+  <circle cx="32" cy="61" r="3.5" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+
+  <!-- Inner Vertices -->
+  <circle cx="100" cy="61" r="2.8" fill="#00f0ff"/>
+  <circle cx="134" cy="80" r="2.8" fill="#38bdf8"/>
+  <circle cx="134" cy="120" r="2.8" fill="#818cf8"/>
+  <circle cx="100" cy="139" r="2.8" fill="#a855f7"/>
+  <circle cx="66" cy="120" r="2.8" fill="#818cf8"/>
+  <circle cx="66" cy="80" r="2.8" fill="#38bdf8"/>
+  <circle cx="100" cy="100" r="3" fill="#ffffff" stroke="#a855f7" stroke-width="1"/>
+</svg>

@@ -17,3 +17,6 @@ Thumbs.db
 .knowledge/
 *.md
 !/README.md
+
+# Carte de vizită generată local (npm run card)
+build/card/out/

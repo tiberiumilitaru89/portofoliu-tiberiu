@@ -15,6 +15,8 @@ import { renderPage } from '../build/render-language.js';
 import { buildJsonLd } from '../build/json-ld.js';
 import { buildCvModel } from '../build/cv/cv-model.js';
 import { renderCvHtml } from '../build/cv/cv-template.js';
+import { buildCardModel } from '../build/card/card-model.js';
+import { renderBackSvg, renderFrontSvg } from '../build/card/card-svg.js';
 import { META, translations } from '../src/data/i18n.js';
 import { PROJECTS } from '../src/data/projects.js';
 import { ALL_SERVICES, CV_FILES, DECLARED_STACK, SERVICE_OPTIONS } from '../src/data/site-facts.js';
@@ -319,4 +321,20 @@ test('A12. [CV-001] Ambele CV-uri PDF există, sunt valide, iar conținutul lor 
         assert.ok(!/<script/i.test(html), 'CV-ul nu conține scripturi');
     }
     assert.ok(read('package.json').includes('"cv": "node build/cv/make-cv.mjs"'), 'generarea are script npm');
+});
+
+test('A13. [CARD-001] Cartea de vizită vine din aceleași surse: emailul site-ului, LinkedIn, rolul din dicționar', () => {
+    const model = buildCardModel();
+    assert.equal(model.role, translations.ro.hero_title);
+    const back = renderBackSvg(model);
+    const front = renderFrontSvg(model);
+    for (const markup of [front, back]) {
+        assert.ok(markup.startsWith('<svg') && markup.includes('viewBox="0 0 1051 697"'), 'SVG 1051 × 697 (89 × 59 mm la 300 DPI)');
+        assert.ok(!/<script|gmail\.com|IT Consultant/i.test(markup), 'fără scripturi, fără Gmail și fără titlul vechi');
+    }
+    assert.ok(/@tiberiumilitaru\.ro</.test(back), 'emailul site-ului pe verso');
+    assert.ok(back.includes('linkedin.com/in/'), 'LinkedIn pe verso');
+    assert.ok(back.includes('viewBox="0 0 35 35"'), 'codul QR e inclus vectorial');
+    assert.equal(model.qrTarget, 'https://www.tiberiumilitaru.ro');
+    assert.ok(read('package.json').includes('"card": "node build/card/make-card.mjs"'), 'generarea are script npm');
 });
