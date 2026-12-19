@@ -3,48 +3,37 @@
  * Date structurate (schema.org) pe limbă. Pagina RO (/) și pagina EN (/en) primesc același graf, tradus.
  * Fără Product/aggregateRating (nu există evaluări verificabile).
  */
-import { LANGUAGE_PATHS, SITE_ORIGIN } from '../src/data/i18n.js';
+import { LANGUAGE_PATHS, SITE_ORIGIN, translations } from '../src/data/i18n.js';
+import { CONTACT, DECLARED_STACK } from '../src/data/site-facts.js';
+
+/** @param {string} value */
+const stripTags = (value) => value.replace(/<[^>]*>/g, '');
+
+/**
+ * Serviciile oferite = secțiunea Servicii (s1..s5): aceleași titluri și descrieri ca pe pagină.
+ * @param {'ro' | 'en'} lang
+ * @returns {Array<[string, string]>}
+ */
+function serviceOffers(lang) {
+    return [1, 2, 3, 4, 5].map((n) => [stripTags(translations[lang][`s${n}_title`]), stripTags(translations[lang][`s${n}_desc`])]);
+}
 
 const COPY = {
     ro: {
-        siteName: 'Militaru Tiberiu Nicolae | IT Consultant',
-        jobTitle: 'IT Consultant & Full-Stack Solutions',
-        personDescription: 'IT Consultant specializat în dezvoltare MVP & platforme SaaS, sisteme CRM personalizate, arhitecturi baze de date SQL și automatizări de procese.',
-        serviceName: 'Militaru Tiberiu Nicolae - IT Consultant & Soluții Software',
-        catalogName: 'Pachete Servicii IT & Dezvoltare Software',
-        country: 'România',
-        knowsAbout: [
-            'Dezvoltare MVP & SaaS', 'Sisteme CRM Personalizate', 'Arhitectură Baze de Date SQL', 'Optimizare Interogări SQL',
-            'Automatizări de Procese', 'Consultanță IT & Mentenanță', 'React.js', 'Next.js', 'TypeScript', 'Node.js', 'PostgreSQL',
-            'MySQL', 'MS SQL', 'Supabase', 'Securitate Zero-Trust & Autentificare HMAC', 'Conformitate Fiscală ANAF & Platforme Civice'
-        ],
-        offers: [
-            ['Dezvoltare MVP & Platforme SaaS', 'Dezvoltare completă de la idee la produs funcțional (React.js, Node.js), arhitecturi scalabile și aplicații web performante.'],
-            ['Sisteme CRM & Automatizări de Procese', 'Aplicații pe măsură pentru gestiunea comenzilor, sincronizare de date și automatizare fluxuri de lucru.'],
-            ['Arhitectură Baze de Date & Optimizare SQL', 'Proiectare scheme relaționale (PostgreSQL, MySQL, MS SQL), optimizare interogări lente și API-uri REST securizate.'],
-            ['Consultanță IT, Diagnoză & Mentenanță', 'Consultanță hardware/software, securitate, asistență în achiziții tehnologice și suport operațional dedicat.'],
-            ['Platforme Web Civice, Audit Tehnic & Securitate Zero-Trust', 'Dezvoltare platforme digitale Full-Stack (Next.js & Supabase) cu audit securizat, autentificare HMAC-SHA256, conformitate fiscală ANAF și fluxuri comunitare.']
-        ]
+        siteName: 'Militaru Tiberiu Nicolae | Dezvoltator full-stack și consultant IT',
+        jobTitle: 'Dezvoltator full-stack și consultant IT',
+        personDescription: 'Dezvoltator full-stack și consultant IT: aplicații web, MVP-uri și platforme SaaS, CRM-uri, baze de date SQL, automatizări și sisteme AI personalizate.',
+        serviceName: 'Militaru Tiberiu Nicolae - dezvoltator full-stack și consultant IT',
+        catalogName: 'Servicii IT și dezvoltare software',
+        country: 'România'
     },
     en: {
-        siteName: 'Militaru Tiberiu Nicolae | IT Consultant',
-        jobTitle: 'IT Consultant & Full-Stack Solutions',
-        personDescription: 'IT consultant specialised in MVP and SaaS development, custom CRM systems, SQL database architecture and process automation.',
-        serviceName: 'Militaru Tiberiu Nicolae - IT Consultant & Software Solutions',
-        catalogName: 'IT & Software Development Service Packages',
-        country: 'Romania',
-        knowsAbout: [
-            'MVP & SaaS development', 'Custom CRM systems', 'SQL database architecture', 'SQL query optimisation',
-            'Process automation', 'IT consulting & maintenance', 'React.js', 'Next.js', 'TypeScript', 'Node.js', 'PostgreSQL',
-            'MySQL', 'MS SQL', 'Supabase', 'Zero-Trust security & HMAC authentication', 'Fiscal compliance (ANAF) & civic platforms'
-        ],
-        offers: [
-            ['MVP & SaaS Platform Development', 'End-to-end development from idea to working product (React.js, Node.js), scalable architectures and high-performance web applications.'],
-            ['CRM Systems & Process Automation', 'Tailor-made applications for order management, data synchronisation and workflow automation.'],
-            ['Database Architecture & SQL Optimisation', 'Relational schema design (PostgreSQL, MySQL, MS SQL), slow query optimisation and secure REST APIs.'],
-            ['IT Consulting, Diagnostics & Maintenance', 'Hardware and software consulting, security, technology purchasing advice and dedicated operational support.'],
-            ['Civic Web Platforms, Technical Audit & Zero-Trust Security', 'Full-Stack digital platforms (Next.js & Supabase) with secure audit, HMAC-SHA256 authentication, ANAF fiscal compliance and community workflows.']
-        ]
+        siteName: 'Militaru Tiberiu Nicolae | Full-stack developer and IT consultant',
+        jobTitle: 'Full-stack developer and IT consultant',
+        personDescription: 'Full-stack developer and IT consultant: web applications, MVPs and SaaS platforms, CRMs, SQL databases, automation and custom AI systems.',
+        serviceName: 'Militaru Tiberiu Nicolae - full-stack developer and IT consultant',
+        catalogName: 'IT and software development services',
+        country: 'Romania'
     }
 };
 
@@ -56,6 +45,7 @@ const PERSON_ID = `${SITE_ORIGIN}/#person`;
  */
 export function buildJsonLd(lang) {
     const copy = COPY[lang];
+    const offers = serviceOffers(lang);
     const pageUrl = `${SITE_ORIGIN}${LANGUAGE_PATHS[lang]}`;
     const address = { '@type': 'PostalAddress', addressLocality: 'Ploiești', addressRegion: 'Prahova', addressCountry: 'RO' };
     return {
@@ -84,24 +74,25 @@ export function buildJsonLd(lang) {
                 name: 'Militaru Tiberiu Nicolae',
                 alternateName: ['Tiberiu Militaru', 'Militaru Tiberiu'],
                 jobTitle: copy.jobTitle,
-                email: 'contact@tiberiumilitaru.ro',
-                telephone: '+40720955119',
+                email: CONTACT.email,
+                telephone: CONTACT.phoneTel,
                 description: copy.personDescription,
                 url: SITE_ORIGIN,
                 image: `${SITE_ORIGIN}/profile.webp`,
                 address,
-                sameAs: ['https://www.linkedin.com/in/tiberiu-militaru-nicolae89', 'https://github.com/tiberiumilitaru89'],
-                knowsAbout: copy.knowsAbout
+                sameAs: [CONTACT.linkedinUrl, CONTACT.githubUrl],
+                // Serviciile (titlurile din secțiunea Servicii) + stack-ul declarat (prezent în secțiunea Competențe).
+                knowsAbout: [...offers.map(([name]) => name), ...DECLARED_STACK]
             },
             {
                 '@type': 'ProfessionalService',
                 '@id': `${SITE_ORIGIN}/#service`,
                 name: copy.serviceName,
                 url: SITE_ORIGIN,
-                email: 'contact@tiberiumilitaru.ro',
+                email: CONTACT.email,
                 logo: `${SITE_ORIGIN}/favicon.svg`,
                 image: `${SITE_ORIGIN}/profile.webp`,
-                telephone: '+40720955119',
+                telephone: CONTACT.phoneTel,
                 priceRange: '$$',
                 address,
                 areaServed: [
@@ -112,7 +103,7 @@ export function buildJsonLd(lang) {
                 hasOfferCatalog: {
                     '@type': 'OfferCatalog',
                     name: copy.catalogName,
-                    itemListElement: copy.offers.map(([name, description]) => ({
+                    itemListElement: offers.map(([name, description]) => ({
                         '@type': 'Offer',
                         itemOffered: { '@type': 'Service', name, description }
                     }))

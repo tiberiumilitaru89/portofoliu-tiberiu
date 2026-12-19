@@ -5,10 +5,13 @@
  * Arhitectură modulară, securizată, optimizată pentru performanță & Vercel
  */
 
-import { buildAttributePairs, LANGUAGE_PATHS, META, normalizeLang, SITE_ORIGIN, translations } from './data/i18n.js';
+import { buildAttributePairs, LANGUAGE_PATHS, LINK_TEXT_PAIRS, META, normalizeLang, SITE_ORIGIN, translations } from './data/i18n.js';
+import { CV_FILES, cvPath } from './data/site-facts.js';
+import { contactLines, experienceLines, serviceLines, stackLine } from './data/terminal-text.js';
 import { PROJECTS } from './data/projects.js';
 import { findProjectBySlug } from './data/projects.js';
 import { mountTurnstile } from './turnstile.js';
+import { contactResultMessage, sendContact } from './contact-client.js';
 import './gallery/ring-gallery.css';
 import { initRingGallery } from './gallery/RingGallery.js';
 
@@ -83,7 +86,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (!allowedAttrs.has(attrName)) {
                             child.removeAttribute(attr.name);
                         } else if (attrName === 'href') {
-                            const val = attr.value.trim();
+                            // Parserul de URL elimină tab/CR/LF: „/\t/evil.com” ar deveni „//evil.com” după verificare.
+                            const val = attr.value.replace(/[\t\n\r]/g, '').trim();
                             if (!safeUrlPattern.test(val)) {
                                 child.removeAttribute(attr.name);
                             }
@@ -160,13 +164,8 @@ document.addEventListener('DOMContentLoaded', () => {
             currentLang = lang;
             document.documentElement.setAttribute('lang', lang);
             syncHead(lang);
+            // Placeholder-ele formularului se traduc tot prin perechile din i18n.js (sursă unică, inclusiv pentru /en).
             translateAttributes(lang);
-            const senderNameEl = document.getElementById('senderName');
-            if (senderNameEl) senderNameEl.setAttribute('placeholder', lang === 'ro' ? 'Ex: Alexandru Popescu' : 'e.g., Alex Morgan');
-            const senderEmailEl = document.getElementById('senderEmail');
-            if (senderEmailEl) senderEmailEl.setAttribute('placeholder', lang === 'ro' ? 'nume@exemplu.ro' : 'name@example.com');
-            const senderMsgEl = document.getElementById('senderMessage');
-            if (senderMsgEl) senderMsgEl.setAttribute('placeholder', lang === 'ro' ? 'Spune-mi câteva detalii despre ce dorești să realizezi...' : 'Share a few details about what you would like to build...');
 
             // Update all DOM elements with data-i18n attribute (Defensive DOM rendering)
             document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -187,15 +186,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 toggleBtn.setAttribute('aria-label', `${lang.toUpperCase()} - ${lang === 'ro' ? 'Comută limba (Switch language)' : 'Switch language (Comută limba)'}`);
             }
 
-            // Update Floating WhatsApp Link & Aria
-            const floatingWhatsapp = document.getElementById('floatingWhatsappBtn');
-            if (floatingWhatsapp) {
-                const messageText = lang === 'ro'
-                    ? "Salut Tiberiu, am vazut portofoliul tau si as dori sa discutam o colaborare pentru un proiect."
-                    : "Hi Tiberiu, I saw your portfolio and would like to discuss a potential project collaboration.";
-                floatingWhatsapp.href = `https://wa.me/40720955119?text=${encodeURIComponent(messageText)}`;
-                floatingWhatsapp.setAttribute('aria-label', translations[lang].floating_whatsapp_aria || "WhatsApp");
-            }
+            // Link-uri dependente de limbă (WhatsApp precompletat, subiect mailto, CV RO/EN): aceleași perechi ca prerandarea /en.
+            document.querySelectorAll('a[href], a[download]').forEach((anchor) => {
+                ['href', 'download'].forEach((name) => {
+                    const value = anchor.getAttribute(name);
+                    if (value === null) return;
+                    let next = value;
+                    for (const [ro, en] of LINK_TEXT_PAIRS) next = lang === 'en' ? next.split(ro).join(en) : next.split(en).join(ro);
+                    if (next !== value) anchor.setAttribute(name, next);
+                });
+            });
 
             // Trigger typing effect reload with new language (if module is ready)
             if (typeof TypingModule !== 'undefined' && TypingModule && typeof TypingModule.updateLanguage === 'function') {
@@ -309,18 +309,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const target = document.getElementById('typingTarget');
         const phrases = {
             ro: [
-                "Dezvoltare MVP & Platforme SaaS",
-                "Aplicații CRM & Gestiune pe Măsură",
-                "Arhitectură Baze de Date & Optimizare SQL",
-                "Automatizări de Procese & Reducere Timpi",
-                "Consultanță IT & Mentenanță Dedicată"
+                "MVP-uri și platforme SaaS",
+                "CRM-uri făcute pe măsura firmei",
+                "Baze de date PostgreSQL, MySQL și SQL Server",
+                "Automatizări de rapoarte, facturi, sincronizări",
+                "Sisteme AI personalizate (P.A.R.A. + SecondBrain)",
+                "Software în ecosistemul Microsoft și Google",
+                "Consultanță și mentenanță IT"
             ],
             en: [
-                "MVP & Scalable SaaS Development",
-                "Custom CRM & Operational Systems",
-                "Database Architecture & SQL Tuning",
-                "Process Automation & Workflow Efficiency",
-                "Dedicated IT Consulting & Maintenance"
+                "MVPs and SaaS platforms",
+                "CRMs built around your business",
+                "PostgreSQL, MySQL and SQL Server databases",
+                "Automation of reports, invoices and syncs",
+                "Custom AI systems (P.A.R.A. + SecondBrain)",
+                "Software in the Microsoft and Google ecosystem",
+                "IT consulting and maintenance"
             ]
         };
 
@@ -1061,11 +1065,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!output) return;
             const div = document.createElement('div');
             div.className = 't-line t-err';
-            const prefix = document.createTextNode(`Command not recognized: "${unrecognizedCmd}". Type `);
+            const isRo = I18nModule.getCurrentLang() === 'ro';
+            const prefix = document.createTextNode(isRo ? `Comandă necunoscută: "${unrecognizedCmd}". Scrie ` : `Unknown command: "${unrecognizedCmd}". Type `);
             const helpSpan = document.createElement('span');
             helpSpan.className = 'highlight-cyan';
             helpSpan.textContent = "'help'";
-            const suffix = document.createTextNode(' for a list of commands.');
+            const suffix = document.createTextNode(isRo ? ' pentru lista de comenzi.' : ' for the list of commands.');
             div.appendChild(prefix);
             div.appendChild(helpSpan);
             div.appendChild(suffix);
@@ -1137,27 +1142,26 @@ document.addEventListener('DOMContentLoaded', () => {
             printSafeCmd(cmdRaw);
 
             switch (cmd) {
-                case 'help':
-                    printLine('Available Commands:', 't-sys');
-                    printLine('  <span class="highlight-cyan">services</span>   - Web, Automation, DB & Hardware services overview');
-                    printLine('  <span class="highlight-cyan">projects</span>   - Real-world portfolio projects (ATS, E-Commerce, CRM)');
-                    printLine('  <span class="highlight-cyan">skills</span>     - Frontend, Backend, Hardware & Tools stack');
-                    printLine('  <span class="highlight-cyan">experience</span> - Professional timeline & career path');
-                    printLine('  <span class="highlight-cyan">contact</span>    - Direct contact info (WhatsApp, Phone, Email)');
-                    printLine('  <span class="highlight-cyan">cv</span>         - Trigger clean printable PDF CV');
-                    printLine('  <span class="highlight-cyan">matrix</span>     - Toggle secret Matrix rain overlay');
-                    printLine('  <span class="highlight-cyan">theme</span>      - Switch dark / light theme');
-                    printLine('  <span class="highlight-cyan">lang</span>       - Toggle between RO and EN');
-                    printLine('  <span class="highlight-cyan">swarm</span>      - Launch 3D Neural Swarm Singularity (GPU Heavy)');
-                    printLine('  <span class="highlight-cyan">supernova</span>  - Detonate 3D Architecture directly');
-                    printLine('  <span class="highlight-cyan">clear</span>      - Clear terminal window');
+                case 'help': {
+                    const ro = I18nModule.getCurrentLang() === 'ro';
+                    const row = (name, ro_, en_) => printLine(`  <span class="highlight-cyan">${name}</span>${' '.repeat(Math.max(1, 12 - name.length))}- ${ro ? ro_ : en_}`);
+                    printLine(ro ? 'Comenzi disponibile:' : 'Available commands:', 't-sys');
+                    row('services', 'ce fac', 'what I do');
+                    row('projects', 'proiectele din portofoliu', 'portfolio projects');
+                    row('skills', 'tehnologii', 'technologies');
+                    row('experience', 'experiență și studii', 'experience and studies');
+                    row('contact', 'WhatsApp, telefon, email', 'WhatsApp, phone, email');
+                    row('cv', 'deschide și descarcă CV-ul', 'open and download the CV');
+                    row('theme', 'schimbă tema (întunecat / luminos)', 'switch dark / light theme');
+                    row('lang', 'schimbă limba (RO / EN)', 'switch language (RO / EN)');
+                    row('swarm', 'animația 3D, folosește GPU', '3D animation, uses the GPU');
+                    row('clear', 'golește ecranul', 'clear the screen');
                     break;
+                }
 
                 case 'services':
-                    printLine('1. 🚀 MVP & Platforme SaaS: React, Node.js, Arhitecturi scalabile, REST APIs', 't-succ');
-                    printLine('2. 🗄️ Baze de Date & Backend Sigur: PostgreSQL, MySQL, Optimizare SQL & Latență Minimă', 't-succ');
-                    printLine('3. ⚡ Sisteme CRM & Automatizări: Aplicații dedicate, generare PDF, sincronizări date', 't-succ');
-                    printLine('4. 🛠️ Consultanță IT & Mentenanță: Diagnoză tehnică, selecție stack, securitate & stabilitate 24/7', 't-succ');
+                    // Titlurile vin din secțiunea Servicii (i18n), nu dintr-o listă proprie.
+                    serviceLines(I18nModule.getCurrentLang()).forEach((line) => printLine(line, 't-succ'));
                     break;
 
                 case 'projects':
@@ -1171,59 +1175,52 @@ document.addEventListener('DOMContentLoaded', () => {
                     break;
 
                 case 'skills':
-                    printLine('Stack: JavaScript, TypeScript, React, Node.js, PostgreSQL, MySQL, C#, C++, Git', 't-succ');
+                    printLine(stackLine(), 't-succ');
                     const skillsTarget = document.getElementById('skills');
                     if (typeof skillsTarget?.scrollIntoView === 'function') skillsTarget.scrollIntoView({ behavior: 'smooth' });
                     break;
 
                 case 'experience':
-                    printLine('• Administrator Baze de Date (DBA) @ Corpul Experților (2026 - Prezent)', 't-out');
-                    printLine('• Asistent Manager & Coordonator Digitalizare @ SC SIATI SRL (2022 - 2025)', 't-out');
-                    printLine('• Tehnician IT (Suport Nivel 1 & 2) @ GFR (2020 - 2022)', 't-out');
-                    printLine('• Studii Analist Programator @ Colegiul Tehnic Elie Radu (2025 - Prezent)', 't-out');
-                    printLine('• Master & Licență în Management @ Universitatea Bioterra (2010 - 2016)', 't-out');
-                    printLine('[ACTION] Se deschide fișa detaliată din dosarul tehnic (CV Modal)...', 't-succ');
+                    experienceLines(I18nModule.getCurrentLang()).forEach((line) => printLine(line, 't-out'));
+                    printLine(I18nModule.getCurrentLang() === 'ro' ? 'Se deschide fereastra cu detalii...' : 'Opening the details window...', 't-succ');
                     if (typeof window.__openCvModal === 'function') {
                         window.__openCvModal();
                     }
                     break;
 
                 case 'contact':
-                    printLine('WhatsApp: (+40) 720 955 119 (wa.me/40720955119)', 't-succ');
-                    printLine('Email: contact@tiberiumilitaru.ro', 't-succ');
-                    printLine('LinkedIn: https://www.linkedin.com/in/tiberiu-militaru-nicolae89', 't-succ');
-                    printLine('Location: Ploiesti, Prahova / Remote', 't-out');
+                    contactLines(I18nModule.getCurrentLang()).forEach((line) => printLine(line, 't-succ'));
                     break;
 
                 case 'cv':
-                    printLine('[ACTION] Se deschide dosarul tehnic & CV complet...', 't-succ');
+                    printLine(I18nModule.getCurrentLang() === 'ro' ? 'Se deschide CV-ul...' : 'Opening the CV...', 't-succ');
                     if (typeof window.__openCvModal === 'function') {
                         window.__openCvModal();
                     }
-                    printLine('[INFO] Pentru descărcare directă PDF, folosește butonul dedicat din fereastră sau linkul generat:', 't-out');
+                    const cvLang = I18nModule.getCurrentLang();
                     const dlLink = document.createElement('a');
-                    dlLink.href = '/CV-Militaru-Tiberiu.pdf';
-                    dlLink.download = 'Militaru-Tiberiu-CV.pdf';
+                    dlLink.href = cvPath(cvLang);
+                    dlLink.download = CV_FILES[cvLang];
                     dlLink.target = '_blank';
                     dlLink.rel = 'noopener noreferrer';
                     document.body.appendChild(dlLink);
                     dlLink.click();
                     dlLink.remove();
-                    printLine('[OK] Descărcare inițiată pentru "Militaru-Tiberiu-CV.pdf".', 't-succ');
+                    printLine(`${cvLang === 'ro' ? 'Descărcare pornită' : 'Download started'}: ${CV_FILES[cvLang]}`, 't-succ');
                     break;
 
-                case 'matrix':
+                case 'matrix': // ascunsă din help, rămâne funcțională
                     toggleMatrix();
                     break;
 
                 case 'theme':
                     ThemeModule.toggle();
-                    printLine(`Theme switched to: ${ThemeModule.getTheme()}`, 't-sys');
+                    printLine(I18nModule.getCurrentLang() === 'ro' ? `Tema: ${ThemeModule.getTheme()}` : `Theme: ${ThemeModule.getTheme()}`, 't-sys');
                     break;
 
                 case 'lang':
                     I18nModule.toggle();
-                    printLine(`Language switched to: ${I18nModule.getCurrentLang().toUpperCase()}`, 't-sys');
+                    printLine(I18nModule.getCurrentLang() === 'ro' ? `Limba: ${I18nModule.getCurrentLang().toUpperCase()}` : `Language: ${I18nModule.getCurrentLang().toUpperCase()}`, 't-sys');
                     break;
 
                 case 'swarm':
@@ -2021,75 +2018,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 email: emailInput.value.trim(),
                 service: document.getElementById('projectType')?.value || 'General',
                 message: messageInput.value.trim(),
+                lang,
                 _formDuration: interactionDuration
             };
 
             try {
-                /**
-                 * Endpoint securizat prin Vercel Serverless Functions & Resend API
-                 * (Dual-dispatch: alertă administrator + confirmare automată client)
-                 */
-                const response = await fetch('/api/contact', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({ ...formData, _gotcha: honeypot ? honeypot.value : '', _turnstile: turnstileToken })
-                });
-
-                if (response.ok) {
+                // Client comun cu formularul 3D: aceleași stări, același timeout, aceleași mesaje.
+                const result = await sendContact({ ...formData, _gotcha: honeypot ? honeypot.value : '', _turnstile: turnstileToken });
+                const message = contactResultMessage(result, lang);
+                if (result.status === 'sent') {
                     transitionFormState({ status: 'success', code: 'DELIVERED' });
-                    ToastModule.show(
-                        lang === 'ro' 
-                            ? "Mesajul tău a fost trimis cu succes! Te voi contacta în cel mai scurt timp." 
-                            : "Your message was sent successfully! I will get back to you shortly.",
-                        'success'
-                    );
+                    ToastModule.show(message, 'success');
                     form.reset();
                     formInitTime = Date.now();
                 } else {
-                    let errPayload = null;
-                    try {
-                        errPayload = await response.json();
-                    } catch (_err) {
-                        errPayload = null;
-                    }
-
-                    transitionFormState({ status: 'error', code: `HTTP_${response.status}` });
-
-                    if (response.status === 429) {
-                        ToastModule.show(
-                            lang === 'ro'
-                                ? "Ai depășit limita temporară de mesaje. Te rog să aștepți un minut sau să mă contactezi direct pe WhatsApp la (+40) 720 955 119."
-                                : "Rate limit exceeded. Please wait a minute or contact me directly via WhatsApp at (+40) 720 955 119.",
-                            'warning',
-                            7000
-                        );
-                    } else if (response.status === 400) {
-                        const errorMsg = errPayload?.error || (lang === 'ro' ? "Te rog să verifici corectitudinea câmpurilor completate." : "Please check your form inputs.");
-                        ToastModule.show(errorMsg, 'error', 6000);
-                    } else {
-                        ToastModule.show(
-                            lang === 'ro'
-                                ? "Serviciul de email a întâmpinat o eroare temporară. Mesajul a rămas salvat în formular — mă poți contacta direct pe WhatsApp la (+40) 720 955 119!"
-                                : "The email service experienced a temporary error. Your message is preserved in the form — contact me on WhatsApp at (+40) 720 955 119!",
-                            'error',
-                            8000
-                        );
-                    }
-                    // Notă: NU apelăm form.reset() pentru ca vizitatorul să nu piardă textul tastat!
+                    // Textul rămâne în formular (fără form.reset()), ca vizitatorul să nu-l piardă.
+                    transitionFormState({ status: 'error', code: result.status.toUpperCase() });
+                    const tone = result.status === 'rate_limited' || result.status === 'timeout' ? 'warning' : 'error';
+                    ToastModule.show(message, tone, 8000);
                 }
-            } catch (_error) {
-                transitionFormState({ status: 'error', code: 'NETWORK_FAILURE' });
-                // Dacă rețeaua e offline sau blocată de extensii, textul rămâne intact în formular
-                ToastModule.show(
-                    lang === 'ro'
-                        ? "Eroare de conexiune la rețea. Mesajul tău a rămas salvat în formular — mă poți contacta direct pe WhatsApp la (+40) 720 955 119 sau prin email!"
-                        : "Network connection error. Your message is preserved in the form — please contact me on WhatsApp at (+40) 720 955 119 or via email!",
-                    'error',
-                    8000
-                );
             } finally {
                 // Tokenul Turnstile este de unică folosință: se reia verificarea după fiecare încercare.
                 turnstile?.reset();

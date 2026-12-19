@@ -8,7 +8,7 @@
  *   (aria-label, title, alt, placeholder) din aceleași dicționare ca runtime-ul (src/data/i18n.js), pentru ca
  *   versiunea engleză (/en) să fie HTML real, indexabil, nu text schimbat după încărcarea JS.
  */
-import { buildAttributePairs, LANGUAGE_PATHS, META, SITE_ORIGIN, STATIC_TEXT_PAIRS, translations, WHATSAPP_TEXT_PAIRS } from '../src/data/i18n.js';
+import { buildAttributePairs, LANGUAGE_PATHS, LINK_TEXT_PAIRS, META, SITE_ORIGIN, STATIC_TEXT_PAIRS, translations } from '../src/data/i18n.js';
 import { buildJsonLd, renderJsonLdScript } from './json-ld.js';
 import { projectCount, renderProjectCards } from './project-cards.js';
 
@@ -94,6 +94,20 @@ export function translateAttributes(html, lang) {
 }
 
 /**
+ * Traduce fragmentele din `href`/`download` (WhatsApp, mailto, CV) doar în interiorul acestor atribute.
+ * @param {string} html
+ * @param {'ro' | 'en'} lang
+ * @returns {string}
+ */
+export function translateLinks(html, lang) {
+    return html.replace(/\b(href|download)="([^"]*)"/g, (_whole, name, value) => {
+        let next = value;
+        for (const [ro, en] of LINK_TEXT_PAIRS) next = lang === 'en' ? next.split(ro).join(en) : next.split(en).join(ro);
+        return `${name}="${next}"`;
+    });
+}
+
+/**
  * @param {string} html
  * @param {'name' | 'property'} attribute
  * @param {string} key
@@ -124,6 +138,8 @@ function applyHead(html, lang) {
     out = setMeta(out, 'name', 'twitter:url', url);
     out = setMeta(out, 'name', 'twitter:title', meta.title);
     out = setMeta(out, 'name', 'twitter:description', meta.shareDescription);
+    out = setMeta(out, 'property', 'og:image:alt', meta.imageAlt);
+    out = setMeta(out, 'name', 'twitter:image:alt', meta.imageAlt);
     return out;
 }
 
@@ -155,7 +171,7 @@ export function renderPage(html, lang) {
         out = translateDataI18n(out, translations.en);
         out = translateAttributes(out, 'en');
         out = out.replace(/(<span id="langCurrentText">)RO(<\/span>)/, '$1EN$2');
-        for (const [ro, en] of WHATSAPP_TEXT_PAIRS) out = out.split(ro).join(en);
+        out = translateLinks(out, 'en');
         for (const [ro, en] of STATIC_TEXT_PAIRS) out = out.split(`>${ro}<`).join(`>${en}<`);
     }
     return out;

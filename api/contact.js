@@ -1,5 +1,7 @@
 // @ts-check
 import { createHash, randomUUID } from 'node:crypto';
+import { translations } from '../src/data/i18n.js';
+import { ALL_SERVICES, CONTACT, PRODUCTION_HOSTS, SERVICE_FALLBACK, TURNSTILE_ACTION } from '../src/data/site-facts.js';
 
 // Hybrid distributed + in-memory sliding window rate limiter for Serverless defense
 const rateLimitMap = new Map();
@@ -17,6 +19,9 @@ const ADMIN_NOTIFY_GLOBAL_MAX_PER_HOUR = 30;
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const TURNSTILE_VERIFY_TIMEOUT_MS = 3000;
+// Bugetul total al serverului (Upstash 4×1,5 s + Turnstile 3 s + Resend 2×6 s ≈ 21 s) rămâne sub timeout-ul
+// clientului (25 s, src/contact-client.js), ca browserul să nu renunțe cât timp mesajul încă poate pleca.
+const RESEND_TIMEOUT_MS = 6000;
 const TURNSTILE_MAX_TOKEN_LENGTH = 2048; // limita documentată de Cloudflare pentru tokenul Turnstile
 
 const PROD_ALLOWED_ORIGINS = [
@@ -41,20 +46,25 @@ const ALLOWED_BODY_KEYS = new Set([
     'message',
     '_gotcha',
     '_formDuration',
-    '_turnstile'
+    '_turnstile',
+    'lang'
 ]);
 
 const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-const ALLOWED_SERVICES = new Set([
-    'mvp_saas_web',
-    'crm_automatizare',
-    'baza_date_sql',
-    'it_consultanta',
-    'altele',
-    'General',
-    'Mesaj din 3D Swarm Engine'
-]);
+// Valorile acceptate vin din aceeași sursă ca <select id="projectType"> (src/data/site-facts.js); emailurile
+// afișează eticheta tradusă, nu codul intern.
+/** @type {Map<string, string>} */
+const SERVICE_LABEL_KEYS = new Map(ALL_SERVICES.map((service) => [service.value, service.labelKey]));
+
+/**
+ * @param {string} value
+ * @param {'ro' | 'en'} lang
+ */
+function serviceLabel(value, lang) {
+    const key = SERVICE_LABEL_KEYS.get(value) ?? SERVICE_FALLBACK.labelKey;
+    return String(translations[lang][key] ?? value);
+}
 
 const CORRELATION_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 const EMAIL_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9._%+-]{0,62}[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
@@ -146,8 +156,9 @@ async function isBucketRateLimited(
 }
 
 async function isRateLimited(ip) {
-    const bucketKey = normalizeRateLimitIp(ip);
-    return isBucketRateLimited(`rl:contact:${bucketKey}`, `ip:${bucketKey}`);
+    // În store-ul distribuit ajunge doar o amprentă a IP-ului, nu adresa în clar (vezi textul de confidențialitate).
+    const bucketKey = createHash('sha256').update(normalizeRateLimitIp(ip)).digest('hex').slice(0, 24);
+    return isBucketRateLimited(`rl:contact:ip:${bucketKey}`, `ip:${bucketKey}`);
 }
 
 const GMAIL_DOMAINS = new Set(['gmail.com', 'googlemail.com']);
@@ -287,7 +298,7 @@ function logStructured(level, event, correlationId, details = {}) {
     }
 }
 
-function buildAdminEmailHtml({ name, email, service, message, dateFormatted, clientIp }) {
+function buildAdminEmailHtml({ name, email, service, lang, message, dateFormatted, clientIp }) {
     return `<!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -327,6 +338,10 @@ function buildAdminEmailHtml({ name, email, service, message, dateFormatted, cli
           </td>
         </tr>
         <tr style="border-bottom: 1px solid #e2e8f0;">
+          <td style="padding: 10px 14px; font-weight: 600; color: #0f172a; background: #f8fafc;">Limba paginii:</td>
+          <td style="padding: 10px 14px; color: #334155;">${lang === 'en' ? 'engleză (/en)' : 'română (/)'}</td>
+        </tr>
+        <tr style="border-bottom: 1px solid #e2e8f0;">
           <td style="padding: 10px 14px; font-weight: 600; color: #0f172a; background: #f8fafc;">Data &amp; Ora:</td>
           <td style="padding: 10px 14px; color: #334155;">${escapeHtml(dateFormatted)} (București)</td>
         </tr>
@@ -355,76 +370,118 @@ function buildAdminEmailHtml({ name, email, service, message, dateFormatted, cli
 </html>`;
 }
 
+// Textele confirmării automate, pe limba paginii de pe care s-a trimis formularul (câmpul `lang`).
+const CLIENT_EMAIL_COPY = {
+    ro: {
+        subject: 'Confirmare primire mesaj — Militaru Tiberiu Nicolae',
+        title: 'Confirmare primire mesaj',
+        greeting: 'Salut!',
+        thanks: 'Îți mulțumesc pentru mesaj. Solicitarea ta privind',
+        received: 'a ajuns la mine.',
+        reply: translations.ro.form_sub,
+        serviceLabel: 'Serviciu solicitat:',
+        dateLabel: 'Data înregistrării:',
+        timezone: '(ora României)',
+        statusLabel: 'Status:',
+        status: 'Primit, în analiză',
+        urgentTitle: 'Ai o urgență sau un termen strâns?',
+        urgentText: 'Îmi poți scrie direct pe WhatsApp:',
+        urgentButton: `Scrie-mi pe WhatsApp (${CONTACT.phoneDisplay})`,
+        role: 'Dezvoltator full-stack și consultant IT',
+        phoneLabel: 'Telefon',
+        footer: 'Confirmare automată trimisă de www.tiberiumilitaru.ro · Ploiești, România'
+    },
+    en: {
+        subject: 'We received your message — Militaru Tiberiu Nicolae',
+        title: 'Message received',
+        greeting: 'Hi!',
+        thanks: 'Thank you for your message. Your request about',
+        received: 'has reached me.',
+        reply: translations.en.form_sub,
+        serviceLabel: 'Requested service:',
+        dateLabel: 'Received on:',
+        timezone: '(Romania time)',
+        statusLabel: 'Status:',
+        status: 'Received, under review',
+        urgentTitle: 'Urgent issue or a tight deadline?',
+        urgentText: 'You can message me directly on WhatsApp:',
+        urgentButton: `Message me on WhatsApp (${CONTACT.phoneDisplay})`,
+        role: 'Full-stack developer and IT consultant',
+        phoneLabel: 'Phone',
+        footer: 'Automatic confirmation sent by www.tiberiumilitaru.ro · Ploiești, Romania'
+    }
+};
+
 // Nu repetăm numele introdus de vizitator în auto-răspuns: ar permite inserarea de text arbitrar într-un email
 // trimis de pe domeniul nostru către o terță persoană.
-function buildClientEmailHtml({ service, dateFormatted }) {
+function buildClientEmailHtml({ service, dateFormatted, lang }) {
+    const copy = CLIENT_EMAIL_COPY[lang === 'en' ? 'en' : 'ro'];
+    const email = escapeHtml(CONTACT.email);
     return `<!DOCTYPE html>
-<html lang="ro">
+<html lang="${lang === 'en' ? 'en' : 'ro'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Confirmare primire mesaj — Militaru Tiberiu Nicolae</title>
+  <title>${escapeHtml(copy.subject)}</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #070d19; padding: 24px 12px; margin: 0; color: #f1f5f9;">
   <div style="max-width: 600px; margin: 0 auto; background: #0f172a; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #1e293b;">
     <div style="background: #0b1120; padding: 24px; border-bottom: 3px solid #06b6d4; text-align: center;">
       <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; color: #38bdf8;">
-        Militaru Tiberiu Nicolae &bull; Web &amp; IT Solutions
+        Militaru Tiberiu Nicolae &bull; ${escapeHtml(copy.role)}
       </div>
       <h1 style="margin: 10px 0 0 0; font-size: 20px; font-weight: 700; color: #ffffff;">
-        Confirmare Primire Mesaj
+        ${escapeHtml(copy.title)}
       </h1>
     </div>
     <div style="padding: 24px;">
       <p style="color: #cbd5e1; font-size: 15px; margin-top: 0; line-height: 1.6;">
-        Salut!
+        ${escapeHtml(copy.greeting)}
       </p>
       <p style="color: #94a3b8; font-size: 14px; line-height: 1.6;">
-        Îți mulțumesc pentru mesajul transmis și pentru interesul acordat serviciilor mele. Solicitarea ta privind <strong style="color: #22d3ee;">${escapeHtml(service)}</strong> a fost recepționată cu succes.
+        ${escapeHtml(copy.thanks)} <strong style="color: #22d3ee;">${escapeHtml(service)}</strong> ${escapeHtml(copy.received)}
       </p>
       <p style="color: #94a3b8; font-size: 14px; line-height: 1.6;">
-        Voi analiza cerințele transmise și voi reveni cu un răspuns detaliat în cel mult <strong>24 de ore</strong>.
+        ${escapeHtml(copy.reply)}
       </p>
 
       <div style="margin: 22px 0; padding: 14px 16px; background: #131d31; border: 1px solid #1e293b; border-radius: 8px;">
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
           <tr>
-            <td style="color: #64748b; padding: 4px 0; width: 40%;">Serviciu solicitat:</td>
+            <td style="color: #64748b; padding: 4px 0; width: 40%;">${escapeHtml(copy.serviceLabel)}</td>
             <td style="color: #f1f5f9; font-weight: 600; padding: 4px 0;">${escapeHtml(service)}</td>
           </tr>
           <tr>
-            <td style="color: #64748b; padding: 4px 0;">Data înregistrării:</td>
-            <td style="color: #f1f5f9; padding: 4px 0;">${escapeHtml(dateFormatted)} (București)</td>
+            <td style="color: #64748b; padding: 4px 0;">${escapeHtml(copy.dateLabel)}</td>
+            <td style="color: #f1f5f9; padding: 4px 0;">${escapeHtml(dateFormatted)} ${escapeHtml(copy.timezone)}</td>
           </tr>
           <tr>
-            <td style="color: #64748b; padding: 4px 0;">Status:</td>
-            <td style="color: #34d399; font-weight: 600; padding: 4px 0;">&bull; Preluat / În analiză</td>
+            <td style="color: #64748b; padding: 4px 0;">${escapeHtml(copy.statusLabel)}</td>
+            <td style="color: #34d399; font-weight: 600; padding: 4px 0;">&bull; ${escapeHtml(copy.status)}</td>
           </tr>
         </table>
       </div>
 
-      <!-- Urgențe / WhatsApp Banner -->
       <div style="margin-top: 24px; padding: 18px; background: #082f49; border: 1px solid #0284c7; border-radius: 10px; text-align: center;">
         <div style="font-size: 13px; font-weight: 600; color: #7dd3fc; margin-bottom: 6px;">
-          Ai o urgență tehnică sau un termen strâns?
+          ${escapeHtml(copy.urgentTitle)}
         </div>
         <p style="font-size: 12px; color: #bae6fd; margin: 0 0 14px 0; line-height: 1.5;">
-          Îmi poți trimite oricând un mesaj direct pe WhatsApp pentru o discuție rapidă:
+          ${escapeHtml(copy.urgentText)}
         </p>
-        <a href="https://wa.me/40720955119" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #06b6d4; color: #082f49; font-weight: 700; font-size: 13px; padding: 10px 20px; border-radius: 6px; text-decoration: none;">
-          Scrie-mi pe WhatsApp (+40 720 955 119)
+        <a href="https://wa.me/${CONTACT.whatsappNumber}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #06b6d4; color: #082f49; font-weight: 700; font-size: 13px; padding: 10px 20px; border-radius: 6px; text-decoration: none;">
+          ${escapeHtml(copy.urgentButton)}
         </a>
       </div>
 
-      <!-- Signature -->
       <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid #1e293b; color: #94a3b8; font-size: 13px; line-height: 1.6;">
         <strong style="color: #f1f5f9;">Militaru Tiberiu Nicolae</strong><br />
-        <span style="color: #64748b; font-size: 12px;">Web Developer &amp; IT Consultant</span><br />
-        <span style="color: #64748b; font-size: 12px;">Website: <a href="https://www.tiberiumilitaru.ro" style="color: #38bdf8; text-decoration: none;">www.tiberiumilitaru.ro</a> &bull; Email: <a href="mailto:contact@tiberiumilitaru.ro" style="color: #38bdf8; text-decoration: none;">contact@tiberiumilitaru.ro</a> &bull; Telefon: +40 720 955 119</span>
+        <span style="color: #64748b; font-size: 12px;">${escapeHtml(copy.role)}</span><br />
+        <span style="color: #64748b; font-size: 12px;">Website: <a href="${CONTACT.siteUrl}" style="color: #38bdf8; text-decoration: none;">www.tiberiumilitaru.ro</a> &bull; Email: <a href="mailto:${email}" style="color: #38bdf8; text-decoration: none;">${email}</a> &bull; ${escapeHtml(copy.phoneLabel)}: ${escapeHtml(CONTACT.phoneDisplay)}</span>
       </div>
     </div>
     <div style="background: #090e1a; padding: 14px 24px; text-align: center; border-top: 1px solid #1e293b; font-size: 11px; color: #64748b;">
-      Confirmare automată generată de platforma www.tiberiumilitaru.ro &bull; Ploiești, România
+      ${escapeHtml(copy.footer)}
     </div>
   </div>
 </body>
@@ -457,7 +514,14 @@ async function verifyTurnstileToken(secret, token) {
         });
         if (!res.ok) return 'unavailable';
         const data = await res.json();
-        return data && data.success === true ? 'ok' : 'invalid';
+        if (!data || data.success !== true) return 'invalid';
+        // În producție tokenul trebuie emis pe domeniul site-ului și pentru formularul de contact; altfel un token
+        // rezolvat pe alt site (cu aceeași cheie) sau pentru altă acțiune ar fi acceptat.
+        if (process.env.VERCEL_ENV === 'production'
+            && (!PRODUCTION_HOSTS.includes(String(data.hostname)) || data.action !== TURNSTILE_ACTION)) {
+            return 'invalid';
+        }
+        return 'ok';
     } catch (_) {
         return 'unavailable';
     }
@@ -538,7 +602,7 @@ function validateContactStructure(rawBody) {
 async function sendResendEmail({ apiKey, from, to, replyTo, subject, html }) {
     return fetch('https://api.resend.com/emails', {
         method: 'POST',
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
         headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json'
@@ -619,8 +683,18 @@ export default async function handler(req, res) {
     }
 
     // 2.2 Denial-of-Wallet Payload Size Guard (max 16 KB pre-parse header + post-parse verify)
-    const contentLength = Number(req.headers?.['content-length'] || 0);
-    if (Number.isFinite(contentLength) && contentLength > MAX_PAYLOAD_BYTES) {
+    // Un header invalid (non-numeric) este respins; pe Vercel, lipsa lui (ex. transfer chunked) la fel, ca limita de
+    // 16 KB să nu poată fi ocolită până la verificarea de după parsare.
+    const rawContentLength = req.headers?.['content-length'];
+    if (rawContentLength === undefined || rawContentLength === '') {
+        if (process.env.VERCEL) {
+            return sendProblem(res, 411, 'Length Required', 'Cererea trebuie să conțină antetul Content-Length.', correlationId);
+        }
+    } else if (!/^\d{1,9}$/.test(String(rawContentLength).trim())) {
+        return sendProblem(res, 400, 'Validation Error', 'Antet Content-Length invalid.', correlationId);
+    }
+    const contentLength = Number(rawContentLength || 0);
+    if (contentLength > MAX_PAYLOAD_BYTES) {
         logStructured('warn', 'Payload size limit exceeded', correlationId, { ip: maskIp(clientIp), contentLength: safeLogValue(contentLength) });
         return sendProblem(res, 413, 'Payload Too Large', 'Dimensiunea cererii depășește limita admisă.', correlationId);
     }
@@ -678,7 +752,8 @@ export default async function handler(req, res) {
         const sanitizedEmail = sanitize(body.email);
         const rawServiceInput = body.service !== undefined ? body.service : (body.type !== undefined ? body.type : 'General');
         const rawService = typeof rawServiceInput === 'string' ? sanitize(rawServiceInput) : 'General';
-        const sanitizedType = ALLOWED_SERVICES.has(rawService) ? rawService : 'General';
+        const sanitizedType = SERVICE_LABEL_KEYS.has(rawService) ? rawService : SERVICE_FALLBACK.value;
+        const replyLang = body.lang === 'en' ? 'en' : 'ro';
         const sanitizedMessage = sanitizeMessage(body.message);
 
         if (!sanitizedName || sanitizedName.length < 2 || sanitizedName.length > 100) {
@@ -698,7 +773,7 @@ export default async function handler(req, res) {
         const apiKey = typeof rawKey === 'string' ? rawKey.trim() : '';
         const adminRecipient = (process.env.ADMIN_NOTIFICATION_EMAIL || '').trim();
         const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY || '').trim();
-        const fromEmail = process.env.NOTIFICATION_FROM_EMAIL || 'Militaru Tiberiu Nicolae <contact@tiberiumilitaru.ro>';
+        const fromEmail = process.env.NOTIFICATION_FROM_EMAIL || `Militaru Tiberiu Nicolae <${CONTACT.email}>`;
 
         if (!apiKey) {
             logStructured('error', 'Configuration error: RESEND_API_KEY is missing in environment variables', correlationId);
@@ -745,11 +820,13 @@ export default async function handler(req, res) {
         const maskedClientIp = maskIp(clientIp);
 
         // 6. Expediere Alerta Administrator (Critică)
-        const adminSubject = `[Militaru Tiberiu Nicolae] Mesaj nou de la ${sanitizedName} (${sanitizedType})`;
+        const adminServiceLabel = serviceLabel(sanitizedType, 'ro');
+        const adminSubject = `[Militaru Tiberiu Nicolae] Mesaj nou de la ${sanitizedName} (${adminServiceLabel})`;
         const adminEmailHtml = buildAdminEmailHtml({
             name: sanitizedName,
             email: sanitizedEmail,
-            service: sanitizedType,
+            service: adminServiceLabel,
+            lang: replyLang,
             message: sanitizedMessage,
             dateFormatted,
             clientIp: maskedClientIp
@@ -793,10 +870,12 @@ export default async function handler(req, res) {
                 return res.status(200).json({ success: true, message: 'Mesajul tău a fost transmis cu succes!' });
             }
 
-            const clientSubject = 'Confirmare primire mesaj — Militaru Tiberiu Nicolae';
+            const clientCopy = CLIENT_EMAIL_COPY[replyLang];
+            const clientSubject = clientCopy.subject;
             const clientEmailHtml = buildClientEmailHtml({
-                service: sanitizedType,
-                dateFormatted
+                service: serviceLabel(sanitizedType, replyLang),
+                dateFormatted: new Date().toLocaleString(replyLang === 'en' ? 'en-GB' : 'ro-RO', { timeZone: 'Europe/Bucharest' }),
+                lang: replyLang
             });
 
             const clientRes = await sendResendEmail({

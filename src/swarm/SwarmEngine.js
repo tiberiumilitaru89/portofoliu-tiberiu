@@ -10,6 +10,10 @@
 
 import './swarm-engine.css';
 import { PROJECTS } from '../data/projects.js';
+import { CONTACT, cvPath, SERVICE_SWARM } from '../data/site-facts.js';
+import { projectLines, stackLine } from '../data/terminal-text.js';
+import { contactResultMessage, sendContact } from '../contact-client.js';
+import { SITE_CLUSTER_SPECS, buildSiteCluster, countItems, dictText } from './site-clusters.js';
 import { mountTurnstile } from '../turnstile.js';
 
 /* ==========================================================================
@@ -30,14 +34,14 @@ const UI_TEXT = {
     btnConfirm: '[ Dă-i foc / Detonează ]',
     exitBtn: '◄ ÎNAPOI',
     swarm00Title: '00 SWARM',
-    swarm00Sub: '181 noduri · 7 rubrici din site · nimic citit încă',
+    swarm00Sub: '{total} elemente · {sections} rubrici din site · nimic citit încă',
     ship08Title: '08 SHIP',
-    ship08Sub: '181 noduri citite · 7 rubrici sincronizate 1:1 · 0 ghicite',
+    ship08Sub: '{total} elemente citite · {sections} rubrici luate din textele site-ului',
     controlsHint:
       '[DRAG: 360° ORBIT] · [SCROLL/PINCH: ZOOM] · [CLICK STEA/CARD: DETALII & LINK] · [SPACE: PAUZĂ] · [ESC: IEȘIRE]'
   },
   en: {
-    btnTitle: 'Launch 3D Neural Architecture (Swarm Engine)',
+    btnTitle: 'Launch the 3D Neural Architecture (Swarm Engine)',
     modalTag: 'WARNING: EXTREME GPU LOAD',
     modalCode: 'SYS_TEMP_CRITICAL // 0x7F',
     modalTitle: 'You are about to collapse the DOM into a 3D singularity.',
@@ -49,9 +53,9 @@ const UI_TEXT = {
     btnConfirm: '[ Burn the GPU / Detonate ]',
     exitBtn: '◄ BACK',
     swarm00Title: '00 SWARM',
-    swarm00Sub: '181 words · 7 site sections · nothing read yet',
+    swarm00Sub: '{total} items · {sections} site sections · nothing read yet',
     ship08Title: '08 SHIP',
-    ship08Sub: '181 words read · 7 sections synced 1:1 · 0 guessed',
+    ship08Sub: '{total} items read · {sections} sections taken from the site text',
     controlsHint:
       '[DRAG: 360° ORBIT] · [SCROLL/PINCH: ZOOM] · [CLICK STAR/CARD: DETAILS & LINK] · [SPACE: PAUSE] · [ESC: EXIT]'
   }
@@ -151,7 +155,35 @@ const DISTANT_GALAXIES = [
   }
 ];
 
-// Cele 7 Nebuloase mapate 1-la-1 cu rubricile și cardurile din index.html
+/** Filtrele rubricii Portofoliu: aceleași categorii și ordine ca butoanele din secțiunea #projects. */
+const PORTFOLIO_FILTERS = ['all', 'saas', 'ecommerce', 'crm', 'civic'];
+
+/**
+ * Eticheta unui filtru: textul din dicționar (filter_*) și numărul de proiecte din categorie.
+ * @param {string} catId
+ * @param {'ro' | 'en'} lang
+ */
+function filterPillLabel(catId, lang) {
+  const count = catId === 'all' ? PROJECTS.length : PROJECTS.filter((p) => p.category === catId).length;
+  return `${dictText(lang, `filter_${catId}`).toLocaleUpperCase(lang)} (${count})`;
+}
+
+/** Date de contact folosite în nodurile clusterului „contact" (sursa unică: src/data/site-facts.js). */
+const CONTACT_INFO = { phone: CONTACT.phoneDisplay, email: CONTACT.email };
+
+/**
+ * Textele unei rubrici din site, din aceeași sursă ca pagina (src/data/i18n.js, prin site-clusters.js).
+ * @param {string} id
+ */
+function siteCluster(id) {
+  const spec = SITE_CLUSTER_SPECS.find((s) => s.id === id);
+  if (!spec) throw new Error(`Rubrică 3D fără specificație: ${id}`);
+  const ro = buildSiteCluster(spec, 'ro', CONTACT_INFO);
+  const en = buildSiteCluster(spec, 'en', CONTACT_INFO);
+  return { wordCount: countItems(ro), ro, en };
+}
+
+// Cele 7 Nebuloase mapate 1-la-1 cu rubricile din index.html (texte din i18n.js și projects.js)
 const SWARM_CLUSTERS = [
   {
     id: 'home',
@@ -159,133 +191,7 @@ const SWARM_CLUSTERS = [
     colorCss: '#2dd4bf',
     targetSelector: '#home',
     pos: { x: -18, y: 11, z: 6 },
-    wordCount: 25,
-    ro: {
-      tab: 'acasă',
-      title: '01 ACASĂ · PROFIL & VIZIUNE',
-      subtitle: 'Militaru Tiberiu Nicolae · IT Consultant · Full-Stack Solutions',
-      nodes: [
-        {
-          label: 'Militaru Tiberiu Nicolae',
-          kind: 'owner',
-          dx: -5.2,
-          dy: 3.6,
-          dz: 2.0,
-          matchKey: 'github',
-          desc: 'IT Consultant • Full-Stack Solutions. Transform ideile complexe în soluții digitale sigure, rapide și scalabile.',
-          tags: ['IT Consultant', 'Full-Stack', 'Ploiești / Remote']
-        },
-        {
-          label: 'Soluții Web & Automatizări',
-          kind: 'role',
-          dx: 5.6,
-          dy: 2.8,
-          dz: -2.0,
-          desc: 'Dezvoltare aplicații web moderne, platforme SaaS și automatizări de fluxuri operaționale.',
-          tags: ['Web Apps', 'SaaS', 'Automatizări']
-        },
-        {
-          label: 'Baze de Date & Backend',
-          kind: 'spec',
-          dx: -6.2,
-          dy: -3.2,
-          dz: 3.5,
-          desc: 'Arhitectură relațională SQL/NoSQL, securizare API și optimizare interogări critice.',
-          tags: ['PostgreSQL', 'MS SQL', 'Node.js']
-        },
-        {
-          label: 'Suport IT & Mentenanță',
-          kind: 'approval',
-          dx: 6.2,
-          dy: -3.8,
-          dz: 1.2,
-          desc: 'Consultanță tehnică, audit de infrastructură, depanare hardware/software și SLA garantat.',
-          tags: ['SLA 99.9%', 'RCA Tier 1/2', 'Audit IT']
-        },
-        {
-          label: '5+ Ani · 99.9% Uptime · 100% Dedicat',
-          kind: 'claim',
-          dx: 0.8,
-          dy: -6.2,
-          dz: -2.8,
-          desc: 'Peste 5 ani de experiență în IT, 99.9% uptime pe baze de date și 100% soluții personalizate.',
-          tags: ['5+ Ani IT', '99.9% Uptime', '100% Soluții Dedicate']
-        },
-        {
-          label: 'Solicită o Discuție · CV PDF',
-          kind: 'release',
-          dx: -0.6,
-          dy: 6.2,
-          dz: -2.2,
-          matchKey: 'cv_pdf',
-          desc: 'Inițiază o discuție directă sau descarcă CV-ul complet în format PDF.',
-          tags: ['CV PDF', 'WhatsApp', 'Contact Direct']
-        }
-      ]
-    },
-    en: {
-      tab: 'home',
-      title: '01 HOME · PROFILE & VISION',
-      subtitle: 'Militaru Tiberiu Nicolae · IT Consultant · Full-Stack Solutions',
-      nodes: [
-        {
-          label: 'Militaru Tiberiu Nicolae',
-          kind: 'owner',
-          dx: -5.2,
-          dy: 3.6,
-          dz: 2.0,
-          matchKey: 'github',
-          desc: 'IT Consultant • Full-Stack Solutions. Turning complex requirements into secure, fast, and scalable digital systems.',
-          tags: ['IT Consultant', 'Full-Stack', 'Ploiesti / Remote']
-        },
-        {
-          label: 'Web Solutions & Automation',
-          kind: 'role',
-          dx: 5.6,
-          dy: 2.8,
-          dz: -2.0,
-          desc: 'Modern web applications, SaaS platforms, and operational workflow automation.',
-          tags: ['Web Apps', 'SaaS', 'Automation']
-        },
-        {
-          label: 'Databases & Backend',
-          kind: 'spec',
-          dx: -6.2,
-          dy: -3.2,
-          dz: 3.5,
-          desc: 'Relational SQL/NoSQL architecture, API hardening, and critical query optimization.',
-          tags: ['PostgreSQL', 'MS SQL', 'Node.js']
-        },
-        {
-          label: 'IT Support & Maintenance',
-          kind: 'approval',
-          dx: 6.2,
-          dy: -3.8,
-          dz: 1.2,
-          desc: 'Technical consulting, infrastructure auditing, hardware/software troubleshooting, and SLA.',
-          tags: ['99.9% SLA', 'Tier 1/2 RCA', 'IT Audit']
-        },
-        {
-          label: '5+ Yrs · 99.9% Uptime · 100% Custom',
-          kind: 'claim',
-          dx: 0.8,
-          dy: -6.2,
-          dz: -2.8,
-          desc: 'Over 5 years of hands-on IT experience, 99.9% database uptime, and 100% tailored solutions.',
-          tags: ['5+ Yrs IT', '99.9% Uptime', '100% Custom']
-        },
-        {
-          label: 'Book a Call · Download CV PDF',
-          kind: 'release',
-          dx: -0.6,
-          dy: 6.2,
-          dz: -2.2,
-          matchKey: 'cv_pdf',
-          desc: 'Start a direct conversation or download the full resume in PDF format.',
-          tags: ['CV PDF', 'WhatsApp', 'Direct Contact']
-        }
-      ]
-    }
+    ...siteCluster('home')
   },
   {
     id: 'services',
@@ -293,93 +199,7 @@ const SWARM_CLUSTERS = [
     colorCss: '#38bdf8',
     targetSelector: '#services',
     pos: { x: -4, y: 17, z: -8 },
-    wordCount: 24,
-    ro: {
-      tab: 'servicii',
-      title: '02 SERVICII & SOLUȚII IT',
-      subtitle: 'cele 4 carduri de servicii din site · de la arhitectură la mentenanță',
-      nodes: [
-        {
-          label: 'Aplicații Web, MVP & Platforme SaaS',
-          kind: 'release',
-          dx: -5.8,
-          dy: 4.1,
-          dz: 2.2,
-          desc: 'Dezvolt aplicații web moderne, rapide și scalabile (React, Next.js, TypeScript), cu arhitectură curată, autentificare securizată și integrare plăți Stripe.',
-          tags: ['React & Next.js', 'MVP Rapid', 'Plăți Stripe', 'UI/UX Responsive']
-        },
-        {
-          label: 'Baze de Date, Arhitectură & Backend Sigur',
-          kind: 'spec',
-          dx: 5.8,
-          dy: 3.4,
-          dz: -2.0,
-          desc: 'Proiectez, optimizez și administrez baze de date relaționale și NoSQL (PostgreSQL, MySQL, MS SQL, Supabase). Elimin blocajele de performanță și asigur integritatea datelor.',
-          tags: ['PostgreSQL / MSSQL', 'Optimizare SQL', 'API REST', 'Backup & Securitate']
-        },
-        {
-          label: 'Sisteme CRM & Automatizări de Procese',
-          kind: 'claim',
-          dx: -5.4,
-          dy: -4.4,
-          dz: 3.0,
-          desc: 'Înlocuiesc fișierele Excel haotice cu aplicații interne personalizate, panouri de control (dashboards), generare automată de documente PDF și raportare în timp real.',
-          tags: ['CRM Custom', 'Generare PDF', 'Dashboards', 'Fluxuri Automate']
-        },
-        {
-          label: 'Consultanță IT, Diagnoză & Mentenanță',
-          kind: 'approval',
-          dx: 5.9,
-          dy: -3.8,
-          dz: 1.4,
-          desc: 'Ofer suport tehnic dedicat (Tier 1/2), diagnosticare Root Cause Analysis (RCA), configurare rețele/sisteme și mentenanță proactivă pentru continuitatea afacerii.',
-          tags: ['Suport Tier 1/2', 'Diagnoză RCA', 'Hardware & Rețea', 'Mentenanță SLA']
-        }
-      ]
-    },
-    en: {
-      tab: 'services',
-      title: '02 IT SERVICES & SOLUTIONS',
-      subtitle: 'the 4 service cards from the site · architecture to maintenance',
-      nodes: [
-        {
-          label: 'Web Apps, MVP & SaaS Platforms',
-          kind: 'release',
-          dx: -5.8,
-          dy: 4.1,
-          dz: 2.2,
-          desc: 'Building fast, scalable modern web apps (React, Next.js, TypeScript) with clean architecture, secure auth, and Stripe billing integration.',
-          tags: ['React & Next.js', 'Rapid MVP', 'Stripe Billing', 'Responsive UI/UX']
-        },
-        {
-          label: 'Databases, Architecture & Secure Backend',
-          kind: 'spec',
-          dx: 5.8,
-          dy: 3.4,
-          dz: -2.0,
-          desc: 'Designing, tuning, and administering relational and NoSQL databases (PostgreSQL, MySQL, MS SQL, Supabase) with high availability and integrity.',
-          tags: ['PostgreSQL / MSSQL', 'SQL Tuning', 'REST APIs', 'Backup & Security']
-        },
-        {
-          label: 'CRM Systems & Process Automation',
-          kind: 'claim',
-          dx: -5.4,
-          dy: -4.4,
-          dz: 3.0,
-          desc: 'Replacing chaotic spreadsheets with custom internal tools, live dashboards, automated PDF generation, and real-time reporting.',
-          tags: ['Custom CRM', 'PDF Generation', 'Dashboards', 'Automated Flows']
-        },
-        {
-          label: 'IT Consulting, Diagnostics & Maintenance',
-          kind: 'approval',
-          dx: 5.9,
-          dy: -3.8,
-          dz: 1.4,
-          desc: 'Dedicated Tier 1/2 technical support, Root Cause Analysis (RCA) diagnostics, network/system setup, and proactive SLA maintenance.',
-          tags: ['Tier 1/2 Support', 'RCA Diagnostics', 'Hardware & Net', 'SLA Maintenance']
-        }
-      ]
-    }
+    ...siteCluster('services')
   },
   {
     id: 'about',
@@ -387,129 +207,7 @@ const SWARM_CLUSTERS = [
     colorCss: '#4ade80',
     targetSelector: '#about',
     pos: { x: 22, y: 9, z: -4 },
-    wordCount: 25,
-    ro: {
-      tab: 'despre mine',
-      title: '03 DESPRE MINE · VIZIUNE & METRICI',
-      subtitle: 'cardurile și statisticile din rubrica Despre Mine (#about)',
-      nodes: [
-        {
-          label: 'Orientat pe Rezultate',
-          kind: 'rule',
-          dx: -5.4,
-          dy: 4.2,
-          dz: 2.5,
-          desc: 'Fiecare linie de cod și fiecare interogare SQL sunt scrise cu un scop clar: viteză, securitate și valoare măsurabilă pentru afacerea ta.',
-          tags: ['Performanță', 'Securitate', 'Valoare Măsurabilă']
-        },
-        {
-          label: 'Comunicare Transparentă',
-          kind: 'approval',
-          dx: 5.8,
-          dy: 3.4,
-          dz: -1.8,
-          desc: 'Fără jargon tehnic inutil. Explic soluțiile pe înțelesul tău, ofer estimări reale și te țin la curent în fiecare etapă a proiectului.',
-          tags: ['Fără Jargon', 'Estimări Reale', 'Transparență']
-        },
-        {
-          label: '5+ Ani Experiență IT',
-          kind: 'claim',
-          dx: -6.2,
-          dy: -3.8,
-          dz: 2.2,
-          desc: 'Peste 5 ani de experiență continuă în suport tehnic, digitalizare, administrare baze de date și dezvoltare Full-Stack.',
-          tags: ['5+ Ani', 'Full-Stack', 'Enterprise IT']
-        },
-        {
-          label: '99.9% Uptime Baze de Date',
-          kind: 'spec',
-          dx: 5.5,
-          dy: -4.6,
-          dz: -2.4,
-          desc: 'Disponibilitate critică asigurată prin monitorizare proactivă, indecși optimizați și politici stricte de backup & recovery.',
-          tags: ['99.9% Uptime', 'Zero Data Loss', 'High Availability']
-        },
-        {
-          label: '40% Reducere Timp SQL',
-          kind: 'claim',
-          dx: 0.2,
-          dy: 6.2,
-          dz: 3.4,
-          desc: 'Optimizare demonstrată a timpilor de răspuns la interogări complexe și raportări prin refactoring SQL și indexare.',
-          tags: ['-40% Query Time', 'SQL Tuning', 'Indexare']
-        },
-        {
-          label: '15+ Tehnologii & Limbaje',
-          kind: 'file',
-          dx: -0.4,
-          dy: -6.2,
-          dz: -3.2,
-          desc: 'Ecosistem tehnic complet: JavaScript/TypeScript, React, Next.js, Node.js, SQL, Python, PHP, C++ și infrastructură cloud.',
-          tags: ['15+ Tehnologii', 'Frontend & Backend', 'Cloud & DevOps']
-        }
-      ]
-    },
-    en: {
-      tab: 'about me',
-      title: '03 ABOUT ME · VISION & METRICS',
-      subtitle: 'highlights and metric cards from About Me (#about)',
-      nodes: [
-        {
-          label: 'Results-Driven Engineering',
-          kind: 'rule',
-          dx: -5.4,
-          dy: 4.2,
-          dz: 2.5,
-          desc: 'Every line of code and SQL query is written with a clear goal: speed, security, and measurable business value.',
-          tags: ['Performance', 'Security', 'Measurable ROI']
-        },
-        {
-          label: 'Transparent Communication',
-          kind: 'approval',
-          dx: 5.8,
-          dy: 3.4,
-          dz: -1.8,
-          desc: 'No unnecessary jargon. Clear explanations, realistic estimates, and transparent progress updates at every stage.',
-          tags: ['Clear Comms', 'Realistic Estimates', 'Transparency']
-        },
-        {
-          label: '5+ Years IT Experience',
-          kind: 'claim',
-          dx: -6.2,
-          dy: -3.8,
-          dz: 2.2,
-          desc: 'Over 5 years of continuous experience across IT support, digitalization, database administration, and Full-Stack development.',
-          tags: ['5+ Years', 'Full-Stack', 'Enterprise IT']
-        },
-        {
-          label: '99.9% Database Uptime',
-          kind: 'spec',
-          dx: 5.5,
-          dy: -4.6,
-          dz: -2.4,
-          desc: 'Mission-critical availability backed by proactive monitoring, tuned indexes, and strict backup & recovery policies.',
-          tags: ['99.9% Uptime', 'Zero Data Loss', 'High Availability']
-        },
-        {
-          label: '40% SQL Query Speedup',
-          kind: 'claim',
-          dx: 0.2,
-          dy: 6.2,
-          dz: 3.4,
-          desc: 'Proven reduction in complex query and reporting execution times through SQL refactoring and indexing.',
-          tags: ['-40% Query Time', 'SQL Tuning', 'Indexing']
-        },
-        {
-          label: '15+ Technologies & Languages',
-          kind: 'file',
-          dx: -0.4,
-          dy: -6.2,
-          dz: -3.2,
-          desc: 'Full technical stack: JavaScript/TypeScript, React, Next.js, Node.js, SQL, Python, PHP, C++, and cloud tooling.',
-          tags: ['15+ Technologies', 'Frontend & Backend', 'Cloud & DevOps']
-        }
-      ]
-    }
+    ...siteCluster('about')
   },
   {
     id: 'projects',
@@ -517,16 +215,16 @@ const SWARM_CLUSTERS = [
     colorCss: '#facc15',
     targetSelector: '#projects',
     pos: { x: 16, y: -11, z: 8 },
-    wordCount: 42,
+    wordCount: countItems({ nodes: projectNodes('ro') }),
     ro: {
-      tab: 'portofoliu',
-      title: '04 PORTOFOLIU · PROIECTE & STUDII DE CAZ',
+      tab: dictText('ro', 'nav_projects').toLocaleLowerCase('ro'),
+      title: `04 ${dictText('ro', 'nav_projects').toLocaleUpperCase('ro')}`,
       subtitle: `cele ${PROJECTS.length} proiecte din site · click pe [↗ LIVE] / [↗ GITHUB] / [📋 STUDIU CAZ]`,
       nodes: projectNodes('ro')
     },
     en: {
-      tab: 'portfolio',
-      title: '04 PORTFOLIO · PROJECTS & CASE STUDIES',
+      tab: dictText('en', 'nav_projects').toLocaleLowerCase('en'),
+      title: `04 ${dictText('en', 'nav_projects').toLocaleUpperCase('en')}`,
       subtitle: `the ${PROJECTS.length} site projects · click [↗ LIVE] / [↗ GITHUB] / [📋 CASE STUDY]`,
       nodes: projectNodes('en')
     }
@@ -537,111 +235,7 @@ const SWARM_CLUSTERS = [
     colorCss: '#fb7185',
     targetSelector: '#skills',
     pos: { x: -20, y: -9, z: -5 },
-    wordCount: 33,
-    ro: {
-      tab: 'competențe',
-      title: '05 COMPETENȚE & ARSENAL TEHNIC',
-      subtitle: 'cele 4 carduri de competențe + limbi străine din #skills',
-      nodes: [
-        {
-          label: 'Dezvoltare Frontend & UI',
-          kind: 'file',
-          dx: -5.6,
-          dy: 4.1,
-          dz: 2.5,
-          desc: 'Construiesc interfețe rapide, responsive și accesibile: HTML5/CSS3 (95%), JavaScript ES6+/TypeScript (90%), React & Next.js (85%), Tailwind & Bootstrap (90%).',
-          tags: ['HTML5 & CSS3 (95%)', 'JS ES6+ / TS (90%)', 'React & Next.js (85%)', 'Tailwind (90%)']
-        },
-        {
-          label: 'Backend & Baze de Date',
-          kind: 'spec',
-          dx: 5.8,
-          dy: 3.4,
-          dz: -2.0,
-          desc: 'Arhitectură server-side și gestiune date: SQL PostgreSQL/MySQL/MS SQL (90%), Node.js & Express (85%), PHP & Python (80%), Supabase/Firebase/Turso (85%).',
-          tags: ['SQL: PG / MySQL / MSSQL (90%)', 'Node.js & Express (85%)', 'PHP & Python (80%)', 'Supabase / Turso (85%)']
-        },
-        {
-          label: 'Hardware, Suport & Mentenanță',
-          kind: 'approval',
-          dx: -5.8,
-          dy: -4.2,
-          dz: 2.8,
-          desc: 'Diagnosticare și asamblare PC/Laptop (95%), Administrare Windows/Linux/Server (90%), Rețelistică LAN/WAN/VPN/Routing (85%), Securitate & Backup (90%).',
-          tags: ['Diagnoză PC/Laptop (95%)', 'Win / Linux Server (90%)', 'Rețelistică VPN (85%)', 'Backup & Security (90%)']
-        },
-        {
-          label: 'DevOps, Limbaje OOP & Unelte',
-          kind: 'rule',
-          dx: 5.8,
-          dy: -4.0,
-          dz: -1.8,
-          desc: 'Ecosistem complet de inginerie software: Git & GitHub, C/C++, Java (OOP), RESTful APIs, Postman, Linux CLI, Vercel, Docker și ERP/CRM Systems.',
-          tags: ['Git & GitHub', 'C/C++ & Java OOP', 'REST APIs', 'Docker & Vercel', 'ERP / CRM']
-        },
-        {
-          label: 'Limbi Străine: RO · EN (C1) · DE (B2)',
-          kind: 'claim',
-          dx: 0.0,
-          dy: 6.1,
-          dz: -3.2,
-          desc: 'Comunicare tehnică și de business: Română (Limbă Maternă), Engleză (C1 — Utilizator Experimentat), Germană (B2 — Utilizator Independent).',
-          tags: ['Română (Nativ)', 'Engleză (C1 Avansat)', 'Germană (B2 Intermediar)']
-        }
-      ]
-    },
-    en: {
-      tab: 'skills',
-      title: '05 SKILLS & TECHNICAL ARSENAL',
-      subtitle: 'the 4 skill category cards + languages from #skills',
-      nodes: [
-        {
-          label: 'Frontend & UI Development',
-          kind: 'file',
-          dx: -5.6,
-          dy: 4.1,
-          dz: 2.5,
-          desc: 'Fast, responsive, accessible interfaces: HTML5/CSS3 (95%), JavaScript ES6+/TypeScript (90%), React & Next.js (85%), Tailwind & Bootstrap (90%).',
-          tags: ['HTML5 & CSS3 (95%)', 'JS ES6+ / TS (90%)', 'React & Next.js (85%)', 'Tailwind (90%)']
-        },
-        {
-          label: 'Backend & Databases',
-          kind: 'spec',
-          dx: 5.8,
-          dy: 3.4,
-          dz: -2.0,
-          desc: 'Server-side & data engineering: SQL PostgreSQL/MySQL/MS SQL (90%), Node.js & Express (85%), PHP & Python (80%), Supabase/Firebase/Turso (85%).',
-          tags: ['SQL: PG / MySQL / MSSQL (90%)', 'Node.js & Express (85%)', 'PHP & Python (80%)', 'Supabase / Turso (85%)']
-        },
-        {
-          label: 'Hardware, Support & Maintenance',
-          kind: 'approval',
-          dx: -5.8,
-          dy: -4.2,
-          dz: 2.8,
-          desc: 'PC/Laptop Diagnostics & Assembly (95%), Windows/Linux/Server Admin (90%), LAN/WAN/VPN Networking (85%), Security & Backup (90%).',
-          tags: ['PC Diagnostics (95%)', 'Win / Linux Server (90%)', 'VPN Networking (85%)', 'Backup & Security (90%)']
-        },
-        {
-          label: 'DevOps, OOP Languages & Tooling',
-          kind: 'rule',
-          dx: 5.8,
-          dy: -4.0,
-          dz: -1.8,
-          desc: 'Software engineering ecosystem: Git & GitHub, C/C++, Java (OOP), RESTful APIs, Postman, Linux CLI, Vercel, Docker, and ERP/CRM Systems.',
-          tags: ['Git & GitHub', 'C/C++ & Java OOP', 'REST APIs', 'Docker & Vercel', 'ERP / CRM']
-        },
-        {
-          label: 'Languages: RO · EN (C1) · DE (B2)',
-          kind: 'claim',
-          dx: 0.0,
-          dy: 6.1,
-          dz: -3.2,
-          desc: 'Technical and business fluency: Romanian (Native), English (C1 — Proficient User), German (B2 — Independent User).',
-          tags: ['Romanian (Native)', 'English (C1 Advanced)', 'German (B2 Intermediate)']
-        }
-      ]
-    }
+    ...siteCluster('skills')
   },
   {
     id: 'experience',
@@ -649,121 +243,7 @@ const SWARM_CLUSTERS = [
     colorCss: '#a78bfa',
     targetSelector: '#experience',
     pos: { x: -2, y: -17, z: 5 },
-    wordCount: 18,
-    ro: {
-      tab: 'experiență',
-      title: '06 EXPERIENȚĂ & EDUCAȚIE',
-      subtitle: 'Sinteza traseului profesional (#experience) · consultă istoricul tehnic și acreditările',
-      nodes: [
-        {
-          label: 'Administrator Baze de Date (DBA) · Corpul Experților',
-          kind: 'owner',
-          dx: -5.6,
-          dy: 3.6,
-          dz: 2.2,
-          desc: '2026 - Prezent: Administrare, optimizare și securizare baze de date de producție (PostgreSQL, MySQL), redundanță și disponibilitate continuă.',
-          tags: ['DBA', 'SQL Tuning', 'Securitate Date', '2026 - Prezent'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'Asistent Manager & Coordonator Digitalizare · SIATI SRL',
-          kind: 'claim',
-          dx: 5.8,
-          dy: 2.6,
-          dz: -2.0,
-          desc: '2022 – 2025: Coordonarea proceselor de digitalizare, implementare soluții ERP/CRM, gestiune baze de date clienți și optimizare fluxuri operaționale.',
-          tags: ['Digitalizare', 'ERP / CRM', 'Gestiune Date', '2022 – 2025'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'Tehnician IT (Suport Nivel 1 și 2) · GFR',
-          kind: 'spec',
-          dx: -4.8,
-          dy: -4.8,
-          dz: 3.0,
-          desc: 'Grup Feroviar Român: Suport tehnic hardware/software pentru infrastructură critică, depanare rețele, configurare stații de lucru și rezolvare tichete SLA.',
-          tags: ['IT Support Tier 1/2', 'Rețelistică', 'Hardware', 'Grup Feroviar Român'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'Studii Analist Programator (Nivel 5) · Colegiul „Elie Radu”',
-          kind: 'approval',
-          dx: 5.4,
-          dy: -4.2,
-          dz: 1.2,
-          desc: '2025 - Prezent: Specializare postliceală în proiectarea algoritmilor, baze de date relaționale, OOP și dezvoltare web full-stack.',
-          tags: ['Analist Programator', 'Algoritmi & OOP', 'Baze de Date', '2025 - Prezent'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'Master & Licență în Management · Univ. Bioterra',
-          kind: 'approval',
-          dx: 0.0,
-          dy: 5.8,
-          dz: -3.0,
-          desc: 'Formare academică în management organizațional, analiză economică, optimizarea proceselor și arhitecturi de control în IMM-uri.',
-          tags: ['Master Management', 'Optimizare Procese', 'Management Operațional'],
-          matchKey: 'cv_modal'
-        }
-      ]
-    },
-    en: {
-      tab: 'experience',
-      title: '06 EXPERIENCE & EDUCATION',
-      subtitle: 'Professional track record (#experience) · view full career timeline and credentials',
-      nodes: [
-        {
-          label: 'Database Administrator (DBA) · Corpul Expertilor',
-          kind: 'owner',
-          dx: -5.6,
-          dy: 3.6,
-          dz: 2.2,
-          desc: '2026 - Present: Database administration, query tuning, security hardening, automated SQL reporting, and high-availability data governance.',
-          tags: ['DBA', 'SQL Tuning', 'Data Security', '2026 - Present'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'Assistant Manager & Digitalization Coordinator · SIATI',
-          kind: 'claim',
-          dx: 5.8,
-          dy: 2.6,
-          dz: -2.0,
-          desc: '2022 – 2025: Led company digitalization, ERP/CRM implementation, client database management, and operational workflow automation.',
-          tags: ['Digitalization', 'ERP / CRM', 'Data Management', '2022 – 2025'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'IT Technician (Tier 1 & 2 Support) · GFR',
-          kind: 'spec',
-          dx: -4.8,
-          dy: -4.8,
-          dz: 3.0,
-          desc: 'Grup Feroviar Roman: Hardware/software technical support for critical infrastructure, network troubleshooting, workstation setup, and SLA ticketing.',
-          tags: ['Tier 1/2 Support', 'Networking', 'Hardware', 'Critical Infra'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'Programmer Analyst Studies (Level 5) · Elie Radu College',
-          kind: 'approval',
-          dx: 5.4,
-          dy: -4.2,
-          dz: 1.2,
-          desc: '2025 - Present: Advanced specialization in algorithm design, relational databases, object-oriented programming (OOP), and full-stack web.',
-          tags: ['Programmer Analyst', 'Algorithms & OOP', 'Databases', '2025 - Present'],
-          matchKey: 'cv_modal'
-        },
-        {
-          label: 'MSc & BSc in Management · Bioterra University',
-          kind: 'approval',
-          dx: 0.0,
-          dy: 5.8,
-          dz: -3.0,
-          desc: 'Academic degree in organizational management, economic analysis, process optimization, and control architectures.',
-          tags: ['MSc Management', 'Process Optimization', 'Operations Management'],
-          matchKey: 'cv_modal'
-        }
-      ]
-    }
+    ...siteCluster('experience')
   },
   {
     id: 'contact',
@@ -771,143 +251,20 @@ const SWARM_CLUSTERS = [
     colorCss: '#fb923c',
     targetSelector: '#contact',
     pos: { x: 2, y: 1, z: 12 },
-    wordCount: 14,
-    ro: {
-      tab: 'contact',
-      title: '07 CONTACT & CANALE DIRECTE',
-      subtitle: 'toate canalele din rubrica Contact (#contact) · click pentru acțiune',
-      nodes: [
-        {
-          label: 'WhatsApp Direct: +40 720 955 119',
-          kind: 'release',
-          dx: -5.4,
-          dy: 3.4,
-          dz: 2.2,
-          matchKey: 'whatsapp',
-          desc: 'Canalul cel mai rapid pentru discuții tehnice, estimări de proiect sau urgențe IT.',
-          tags: ['WhatsApp Instant', '+40 720 955 119', 'Răspuns Rapid']
-        },
-        {
-          label: 'Telefon: +40 720 955 119',
-          kind: 'owner',
-          dx: 5.6,
-          dy: 3.2,
-          dz: -1.4,
-          matchKey: 'phone',
-          desc: 'Apel telefonic direct pentru consultanță IT, arhitectură software și suport.',
-          tags: ['Apel Direct', '+40 720 955 119', 'Ploiești / Remote']
-        },
-        {
-          label: 'Email: contact@tiberiumilitaru.ro',
-          kind: 'spec',
-          dx: -5.2,
-          dy: -4.2,
-          dz: 2.8,
-          matchKey: 'email',
-          desc: 'Trimite specificațiile proiectului sau solicitarea de ofertă pe adresa oficială.',
-          tags: ['contact@tiberiumilitaru.ro', 'Ofertă Tehnică', 'B2B / B2C']
-        },
-        {
-          label: 'Descarcă CV Complet (PDF)',
-          kind: 'file',
-          dx: 5.4,
-          dy: -4.0,
-          dz: -2.0,
-          matchKey: 'cv_pdf',
-          desc: 'Versiunea oficială PDF a CV-ului cu întregul istoric profesional, proiecte și competențe.',
-          tags: ['CV-Militaru-Tiberiu.pdf', 'Download Direct', 'PDF']
-        },
-        {
-          label: 'LinkedIn & GitHub Repositories',
-          kind: 'approval',
-          dx: 0.0,
-          dy: 5.6,
-          dz: -2.8,
-          matchKey: 'linkedin',
-          desc: 'Profilul profesional LinkedIn și codul sursă al proiectelor publice pe GitHub.',
-          tags: ['LinkedIn', 'GitHub Open-Source', 'Portofoliu Cod']
-        },
-        {
-          label: 'Formular Contact Direct (#contact)',
-          kind: 'claim',
-          dx: 0.2,
-          dy: -5.8,
-          dz: 1.8,
-          matchKey: 'contact_form',
-          desc: 'Completează formularul securizat din pagină pentru a trimite un mesaj direct în inbox.',
-          tags: ['Formular Web', 'Anti-Spam', 'Răspuns < 24h']
-        }
-      ]
-    },
-    en: {
-      tab: 'contact',
-      title: '07 CONTACT & DIRECT CHANNELS',
-      subtitle: 'all channels from the Contact section (#contact) · click for action',
-      nodes: [
-        {
-          label: 'WhatsApp Direct: +40 720 955 119',
-          kind: 'release',
-          dx: -5.4,
-          dy: 3.4,
-          dz: 2.2,
-          matchKey: 'whatsapp',
-          desc: 'Fastest channel for technical discussions, project estimates, or urgent IT support.',
-          tags: ['Instant WhatsApp', '+40 720 955 119', 'Fast Reply']
-        },
-        {
-          label: 'Phone: +40 720 955 119',
-          kind: 'owner',
-          dx: 5.6,
-          dy: 3.2,
-          dz: -1.4,
-          matchKey: 'phone',
-          desc: 'Direct phone call for IT consulting, software architecture, and support.',
-          tags: ['Direct Call', '+40 720 955 119', 'Ploiesti / Remote']
-        },
-        {
-          label: 'Email: contact@tiberiumilitaru.ro',
-          kind: 'spec',
-          dx: -5.2,
-          dy: -4.2,
-          dz: 2.8,
-          matchKey: 'email',
-          desc: 'Send your project specifications or RFP to the official email address.',
-          tags: ['contact@tiberiumilitaru.ro', 'Technical Quote', 'B2B / B2C']
-        },
-        {
-          label: 'Download Full Resume (PDF)',
-          kind: 'file',
-          dx: 5.4,
-          dy: -4.0,
-          dz: -2.0,
-          matchKey: 'cv_pdf',
-          desc: 'Official PDF resume containing the complete professional history, projects, and skills.',
-          tags: ['CV-Militaru-Tiberiu.pdf', 'Direct Download', 'PDF']
-        },
-        {
-          label: 'LinkedIn & GitHub Repositories',
-          kind: 'approval',
-          dx: 0.0,
-          dy: 5.6,
-          dz: -2.8,
-          matchKey: 'linkedin',
-          desc: 'Professional LinkedIn profile and public open-source repositories on GitHub.',
-          tags: ['LinkedIn', 'GitHub Open-Source', 'Code Portfolio']
-        },
-        {
-          label: 'Direct Contact Form (#contact)',
-          kind: 'claim',
-          dx: 0.2,
-          dy: -5.8,
-          dz: 1.8,
-          matchKey: 'contact_form',
-          desc: 'Fill out the secure on-page contact form to send a message straight to the inbox.',
-          tags: ['Web Form', 'Anti-Spam', 'Reply < 24h']
-        }
-      ]
-    }
+    ...siteCluster('contact')
   }
 ];
+
+/** Totaluri afișate în HUD, calculate din clustere (nu numere fixe). */
+const TOTAL_ITEMS = SWARM_CLUSTERS.reduce((sum, c) => sum + c.wordCount, 0);
+const SECTION_COUNT = SWARM_CLUSTERS.length;
+
+/**
+ * @param {string} text
+ */
+function fillTotals(text) {
+  return text.replaceAll('{total}', String(TOTAL_ITEMS)).replaceAll('{sections}', String(SECTION_COUNT));
+}
 
 const KIND_STYLES = {
   owner: { border: '#facc15', fill: 'rgba(250, 204, 21, 0.14)', text: '#fef08a' },
@@ -1551,7 +908,8 @@ export class TiberiuSwarmEngine {
    */
   openExternalUrl(url) {
     if (!url || typeof url !== 'string') return;
-    const trimmed = url.trim();
+    // Browserele ignoră tab/CR/LF în URL („java\tscript:”), deci se elimină înainte de verificarea schemei.
+    const trimmed = url.replace(/[\t\n\r]/g, '').trim();
     if (!/^(?:(?:https?|mailto|tel):|\/(?!\/|\\)|#)/i.test(trimmed)) return;
     const a = document.createElement('a');
     a.href = trimmed;
@@ -1592,15 +950,12 @@ export class TiberiuSwarmEngine {
    */
   harvestDOMLinks() {
     this.harvestedLinks = {
-      whatsapp: { live: 'https://wa.me/40720955119', github: null },
-      phone: { live: 'tel:+40720955119', github: null },
-      email: { live: 'mailto:contact@tiberiumilitaru.ro', github: null },
-      cv_pdf: { live: '/CV-Militaru-Tiberiu.pdf', github: null },
-      linkedin: {
-        live: 'https://www.linkedin.com/in/tiberiu-militaru-nicolae89',
-        github: 'https://github.com/tiberiumilitaru89'
-      },
-      github: { live: null, github: 'https://github.com/tiberiumilitaru89' },
+      whatsapp: { live: `https://wa.me/${CONTACT.whatsappNumber}`, github: null },
+      phone: { live: `tel:${CONTACT.phoneTel}`, github: null },
+      email: { live: `mailto:${CONTACT.email}`, github: null },
+      cv_pdf: { live: cvPath(this.lang), github: null },
+      linkedin: { live: CONTACT.linkedinUrl, github: CONTACT.githubUrl },
+      github: { live: null, github: CONTACT.githubUrl },
       ...Object.fromEntries(
         PROJECTS.map((project) => [
           project.key,
@@ -1704,6 +1059,12 @@ export class TiberiuSwarmEngine {
     }
     if (this.dom.exitBtn) this.dom.exitBtn.textContent = t.exitBtn;
     if (this.dom.bHint) this.dom.bHint.textContent = t.controlsHint;
+    (this.dom.filterPills || []).forEach((pill) => {
+      pill.textContent = filterPillLabel(pill.dataset.cat || 'all', this.lang);
+    });
+    // CV-ul urmează limba (RO / EN), la fel ca butoanele din pagină.
+    if (this.dom.cvBtn) this.dom.cvBtn.href = cvPath(this.lang);
+    if (this.harvestedLinks?.cv_pdf) this.harvestedLinks.cv_pdf.live = cvPath(this.lang);
 
     if (this.dom.tabBtns) {
       SWARM_CLUSTERS.forEach((c, idx) => {
@@ -1897,7 +1258,7 @@ export class TiberiuSwarmEngine {
 
     this.dom.mLegs = addMetric('LEGS', '16');
     this.dom.mTent = addMetric('TENTACLES', '22');
-    this.dom.mWords = addMetric('WORDS READ', '0/181');
+    this.dom.mWords = addMetric('ITEMS READ', `0/${TOTAL_ITEMS}`);
     this.dom.mLinks = addMetric('LINKS', '0');
     this.dom.mFlags = addMetric('FLAGS', '0');
     this.dom.mTime = addMetric('T', '0.00');
@@ -1908,7 +1269,8 @@ export class TiberiuSwarmEngine {
 
     const cvBtn = document.createElement('a');
     cvBtn.className = 'swarm-hud-btn swarm-hud-btn-cv';
-    cvBtn.href = '/CV-Militaru-Tiberiu.pdf';
+    cvBtn.href = cvPath(this.lang);
+    this.dom.cvBtn = cvBtn;
     cvBtn.target = '_blank';
     cvBtn.rel = 'noopener noreferrer';
     cvBtn.textContent = '📄 CV PDF';
@@ -2000,19 +1362,14 @@ export class TiberiuSwarmEngine {
     const filterBar = document.createElement('div');
     filterBar.className = 'swarm-portfolio-filter-bar';
     this.dom.filterPills = [];
-    const filterCategories = [
-      { id: 'all', label: 'ALL (5)' },
-      { id: 'crm', label: 'CRM / B2B' },
-      { id: 'civic', label: 'CIVIC TECH' },
-      { id: 'saas', label: 'SAAS / AI' },
-      { id: 'ecommerce', label: 'E-COMMERCE' }
-    ];
-    filterCategories.forEach((cat) => {
+    // Aceleași categorii, în aceeași ordine și cu aceleași etichete ca filtrele din secțiunea Portofoliu.
+    PORTFOLIO_FILTERS.forEach((catId) => {
+      const cat = { id: catId };
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className =
         cat.id === 'all' ? 'swarm-filter-pill is-active' : 'swarm-filter-pill';
-      pill.textContent = cat.label;
+      pill.textContent = filterPillLabel(cat.id, this.lang);
       pill.addEventListener('click', () => {
         this.portfolioFilter = cat.id;
         this.dom.filterPills.forEach((p) =>
@@ -2183,13 +1540,13 @@ export class TiberiuSwarmEngine {
     logFoot.textContent = 'words · kinds · links';
     pLog.panel.append(logList, logFoot);
 
-    const pSec = makePanel('SECTIONS', '7');
+    const pSec = makePanel('SECTIONS', String(SECTION_COUNT));
     const cSec = this.createPanelCanvas(pSec.panel);
 
     const pRad = makePanel('COVERAGE RADAR', 'live');
     const cRad = this.createPanelCanvas(pRad.panel);
 
-    const pHeat = makePanel('WORD HEAT', '181');
+    const pHeat = makePanel('ITEM HEAT', String(TOTAL_ITEMS));
     const cHeat = this.createPanelCanvas(pHeat.panel);
 
     const pScore = makePanel('SPEC SCORE', 'live');
@@ -2434,16 +1791,17 @@ export class TiberiuSwarmEngine {
     this.audio.playPing('stage');
     const isRo = this.lang === 'ro';
     this.dom.drawerBadge.textContent = isRo
-      ? 'TRANSMISIE DIRECTĂ · /API/CONTACT'
-      : 'DIRECT TRANSMISSION · /API/CONTACT';
+      ? 'MESAJ DIRECT · /API/CONTACT'
+      : 'DIRECT MESSAGE · /API/CONTACT';
 
     const frag = document.createDocumentFragment();
 
     const title = document.createElement('h3');
     title.className = 'swarm-drawer-title';
-    title.textContent = isRo
-      ? 'Trimite un mesaj direct în Inbox'
-      : 'Send a Direct Message to Inbox';
+    // Etichetele vin din același dicționar ca formularul 2D; placeholder-ele, din formularul din pagină.
+    const lang = isRo ? 'ro' : 'en';
+    const pagePlaceholder = (id) => document.getElementById(id)?.getAttribute('placeholder') || '';
+    title.textContent = dictText(lang, 'form_title');
     frag.appendChild(title);
 
     const form = document.createElement('form');
@@ -2473,18 +1831,18 @@ export class TiberiuSwarmEngine {
     };
 
     const fName = makeField(
-      isRo ? 'NUME COMPLET' : 'FULL NAME',
+      dictText(lang, 'form_name_label').toLocaleUpperCase(lang),
       'input',
       'text',
       'name',
-      isRo ? 'Ex: Alexandru Popescu' : 'e.g. Alex Smith'
+      pagePlaceholder('senderName')
     );
     const fEmail = makeField(
-      'EMAIL',
+      dictText(lang, 'form_email_label').toLocaleUpperCase(lang),
       'input',
       'email',
       'email',
-      'alex@companie.ro'
+      pagePlaceholder('senderEmail')
     );
     const defaultMsg = prefillSubject
       ? isRo
@@ -2492,20 +1850,19 @@ export class TiberiuSwarmEngine {
         : `Hi Tiberiu, I am interested in a project similar to "${prefillSubject}". `
       : '';
     const fMsg = makeField(
-      isRo ? 'DETALII PROIECT / MESAJ' : 'PROJECT DETAILS / MESSAGE',
+      dictText(lang, 'form_msg_label').toLocaleUpperCase(lang),
       'textarea',
       'text',
       'message',
-      isRo
-        ? 'Descrie pe scurt obiectivul tehnic, termenul sau întrebarea ta...'
-        : 'Briefly describe your technical goal, timeline, or question...',
+      pagePlaceholder('senderMessage'),
       defaultMsg
     );
 
+    const sendLabel = dictText(lang, 'btn_send_msg').toLocaleUpperCase(lang);
     const submitBtn = document.createElement('button');
     submitBtn.type = 'submit';
     submitBtn.className = 'swarm-form-submit';
-    submitBtn.textContent = isRo ? '🚀 TRIMITE MESAJUL ACUM' : '🚀 SEND MESSAGE NOW';
+    submitBtn.textContent = sendLabel;
 
     const statusBox = document.createElement('div');
     statusBox.className = 'swarm-form-status';
@@ -2527,8 +1884,11 @@ export class TiberiuSwarmEngine {
       const payload = {
         name: fName.input.value.trim(),
         email: fEmail.input.value.trim(),
-        service: 'Mesaj din 3D Swarm Engine',
+        service: SERVICE_SWARM.value,
         message: formattedMessage,
+        lang,
+        // Plafon inferior de 1,5 s: serverul respinge trimiterile mai rapide de 1 s (anti-bot); sertarul se poate
+        // deschide cu subiect precompletat, așa că timpul real poate fi scurt pentru un om.
         _formDuration: Math.max(1500, Date.now() - drawerOpenedAt),
         _gotcha: '',
         _turnstile: turnstile.getToken()
@@ -2549,59 +1909,30 @@ export class TiberiuSwarmEngine {
       }
 
       submitBtn.disabled = true;
-      submitBtn.textContent = isRo ? 'SE TRANSMITE...' : 'TRANSMITTING...';
+      submitBtn.textContent = isRo ? 'SE TRIMITE...' : 'SENDING...';
       statusBox.className = 'swarm-form-status';
       statusBox.textContent = '';
 
       try {
-        const ctrl = new AbortController();
-        const tId = setTimeout(() => ctrl.abort(), 9000);
-        const res = await fetch('/api/contact', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(payload),
-          signal: ctrl.signal
-        });
-        clearTimeout(tId);
-
-        if (res.ok) {
-          statusBox.className = 'swarm-form-status is-ok';
-          statusBox.textContent = isRo
-            ? '✓ Mesaj transmis cu succes! Tiberiu îți va răspunde în maximum 24h.'
-            : '✓ Message transmitted successfully! Tiberiu will reply within 24h.';
+        // Același client ca formularul din pagină (timeout 25 s, mesaje comune). Aplicația de email se deschide
+        // DOAR la o eroare reală de rețea: la timeout mesajul poate să fi plecat deja, iar un mailto l-ar dubla.
+        const result = await sendContact(payload);
+        const ok = result.status === 'sent';
+        statusBox.className = ok ? 'swarm-form-status is-ok' : 'swarm-form-status is-err';
+        statusBox.textContent = `${ok ? '✓' : '⚠'} ${contactResultMessage(result, lang)}`;
+        if (ok) {
           form.reset();
           this.pushLog('link', 'contact · sent 200 OK');
-        } else if (res.status === 400 || res.status === 429) {
-          statusBox.className = 'swarm-form-status is-err';
-          statusBox.textContent =
-            res.status === 429
-              ? isRo
-                ? '⚠ Prea multe mesaje într-un timp scurt. Încearcă din nou peste un minut.'
-                : '⚠ Too many messages in a short time. Please try again in a minute.'
-              : isRo
-                ? '⚠ Datele nu au fost acceptate. Verifică numele, emailul și mesajul.'
-                : '⚠ The details were not accepted. Please check your name, email and message.';
-        } else {
-          throw new Error('HTTP_ERR');
+        } else if (result.status === 'network') {
+          const mailto = `mailto:${CONTACT.email}?subject=${encodeURIComponent(
+            prefillSubject || dictText(lang, SERVICE_SWARM.labelKey)
+          )}&body=${encodeURIComponent(`${payload.name} (${payload.email}):\n\n${rawMessage}`)}`;
+          this.openExternalUrl(mailto);
         }
-      } catch (_err) {
-        statusBox.className = 'swarm-form-status is-err';
-        statusBox.textContent = isRo
-          ? '⚠ Serverul nu răspunde momentan. Deschidem clientul de email direct...'
-          : '⚠ The server is not responding right now. Opening your email client...';
-        const mailto = `mailto:contact@tiberiumilitaru.ro?subject=${encodeURIComponent(
-          prefillSubject || 'Mesaj din 3D Swarm Engine'
-        )}&body=${encodeURIComponent(
-          `${payload.name} (${payload.email}):\n\n${rawMessage}`
-        )}`;
-        this.openExternalUrl(mailto);
       } finally {
         turnstile.reset();
         submitBtn.disabled = false;
-        submitBtn.textContent = isRo ? '🚀 TRIMITE MESAJUL ACUM' : '🚀 SEND MESSAGE NOW';
+        submitBtn.textContent = sendLabel;
       }
     });
 
@@ -2648,9 +1979,26 @@ export class TiberiuSwarmEngine {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'swarm-cli-input';
-    input.placeholder = 'help | projects | open instalbloc | open viziune | open cv | contact | exit';
+    input.placeholder = 'help | projects | open 1 | skills | cv | contact | exit';
 
     form.append(promptSpan, input);
+
+    // Proiectele, stack-ul și contactul vin din aceleași surse ca site-ul (projects.js, site-facts.js, i18n.js).
+    const lang = isRo ? 'ro' : 'en';
+    const openProject = (arg) => {
+      const project = /^\d+$/.test(arg) ? PROJECTS[Number(arg) - 1] : PROJECTS.find((p) => p.slug.includes(arg) || p.key === arg);
+      if (!project) {
+        appendLine(isRo ? `Nu există proiectul „${arg}”. Scrie "projects".` : `No project "${arg}". Type "projects".`);
+        return;
+      }
+      const url = project.links.live || project.links.github;
+      if (!url) {
+        appendLine(`${project[lang].title}: ${project[lang].privateLabel || (isRo ? 'proiect privat' : 'private project')}`, 'swarm-cli-res');
+        return;
+      }
+      appendLine(`${isRo ? 'Deschid' : 'Opening'} ${url} ...`, 'swarm-cli-res');
+      this.openExternalUrl(url);
+    };
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2662,30 +2010,23 @@ export class TiberiuSwarmEngine {
       const cmd = raw.toLowerCase();
       if (cmd === 'help') {
         appendLine(
-          'Commands: projects, skills, contact, cv, open instalbloc, open viziune, open cvbuilder, stage 1..7, clear, exit',
+          `${isRo ? 'Comenzi' : 'Commands'}: projects, open <1-${PROJECTS.length}>, skills, contact, cv, stage 1..${SECTION_COUNT}, clear, exit`,
           'swarm-cli-res'
         );
       } else if (cmd === 'clear') {
         out.replaceChildren();
       } else if (cmd === 'projects') {
-        appendLine('1. InstalBloc (https://www.instalbloc.ro)', 'swarm-cli-res');
-        appendLine('2. Viziune Urbană Ploiești (https://viziuneurbanaploiesti.ro)', 'swarm-cli-res');
-        appendLine('3. CV Builder Pro ATS (https://cvsmartats.web.app/)', 'swarm-cli-res');
-        appendLine('4. Florărie E-Commerce (Private NDA)', 'swarm-cli-res');
-        appendLine('5. Portofoliu Tiberiu (https://tiberiumilitaru.ro)', 'swarm-cli-res');
+        projectLines(lang).forEach((line) => appendLine(line, 'swarm-cli-res'));
         this.switchToManualRoam();
         this.setStage(3);
       } else if (cmd === 'skills') {
-        appendLine(
-          'Stack: HTML5, CSS3, JavaScript (ES6+), React, Node.js, Python, SQL, Git, Linux/Networking, Zero-Trust CSP',
-          'swarm-cli-res'
-        );
+        appendLine(stackLine(), 'swarm-cli-res');
         this.switchToManualRoam();
         this.setStage(4);
       } else if (cmd === 'contact') {
         this.openContactDrawer();
       } else if (cmd === 'cv' || cmd === 'open cv' || cmd === 'experience') {
-        appendLine(isRo ? 'Deschidere fereastră modală Traseu & Acreditări...' : 'Opening Career & Credentials modal...', 'swarm-cli-res');
+        appendLine(isRo ? 'Deschid fereastra Experiență și studii...' : 'Opening the Experience and education window...', 'swarm-cli-res');
         if (typeof window !== 'undefined' && typeof window.__openCvModal === 'function') {
           window.__openCvModal();
         } else {
@@ -2696,18 +2037,11 @@ export class TiberiuSwarmEngine {
             document.body.classList.add('modal-open');
           }
         }
-      } else if (cmd.includes('instalbloc')) {
-        appendLine('Launching https://www.instalbloc.ro ...', 'swarm-cli-res');
-        this.openExternalUrl('https://www.instalbloc.ro');
-      } else if (cmd.includes('viziune')) {
-        appendLine('Launching https://viziuneurbanaploiesti.ro ...', 'swarm-cli-res');
-        this.openExternalUrl('https://viziuneurbanaploiesti.ro');
-      } else if (cmd.includes('cvbuilder')) {
-        appendLine('Launching https://cvsmartats.web.app/ ...', 'swarm-cli-res');
-        this.openExternalUrl('https://cvsmartats.web.app/');
+      } else if (cmd.startsWith('open ')) {
+        openProject(cmd.slice(5).trim());
       } else if (cmd.startsWith('stage ')) {
         const n = parseInt(cmd.replace('stage ', ''), 10);
-        if (n >= 1 && n <= 7) {
+        if (n >= 1 && n <= SECTION_COUNT) {
           this.switchToManualRoam();
           this.setStage(n - 1);
           appendLine(`Flying camera to Star 0${n}...`, 'swarm-cli-res');
@@ -3124,14 +2458,14 @@ export class TiberiuSwarmEngine {
     const t = UI_TEXT[this.lang];
     if (this.currentStageIdx === -1) {
       this.dom.bTitle.textContent = t.swarm00Title;
-      this.dom.bSub.textContent = t.swarm00Sub;
+      this.dom.bSub.textContent = fillTotals(t.swarm00Sub);
     } else if (this.currentStageIdx >= 0 && this.currentStageIdx < SWARM_CLUSTERS.length) {
       const c = SWARM_CLUSTERS[this.currentStageIdx];
       this.dom.bTitle.textContent = c[this.lang].title;
       this.dom.bSub.textContent = c[this.lang].subtitle;
     } else {
       this.dom.bTitle.textContent = t.ship08Title;
-      this.dom.bSub.textContent = t.ship08Sub;
+      this.dom.bSub.textContent = fillTotals(t.ship08Sub);
     }
   }
 
@@ -3194,7 +2528,7 @@ export class TiberiuSwarmEngine {
       this.targetPitch = 0.04;
       this.targetDist = isPhone ? 58 : isTablet ? 54 : 50;
       this.spiderTarget3D = { x: 0, y: 0, z: 10 };
-      this.pushLog('link', 'ship · 181/181 verified');
+      this.pushLog('link', `ship · ${TOTAL_ITEMS}/${TOTAL_ITEMS} verified`);
     }
 
     let wordsRead = 0;
@@ -3231,7 +2565,7 @@ export class TiberiuSwarmEngine {
       btn.classList.toggle('is-done', bIdx < idx);
     });
 
-    this.dom.mWords.textContent = `${wordsRead}/181`;
+    this.dom.mWords.textContent = `${wordsRead}/${TOTAL_ITEMS}`;
     this.dom.mLinks.textContent = `${Math.min(45, Math.max(0, (idx + 1) * 6))}`;
     this.dom.mFlags.textContent = `${Math.min(12, Math.max(0, (idx + 1) * 2))}`;
 
@@ -3512,10 +2846,10 @@ export class TiberiuSwarmEngine {
       ctx.font = '400 9px "JetBrains Mono", monospace';
       ctx.fillStyle = isCurr ? '#2dd4bf' : 'rgba(148, 163, 184, 0.5)';
       const st = isCurr
-        ? `${c.wordCount}/${c.wordCount} words · reading`
+        ? `${c.wordCount}/${c.wordCount} items · reading`
         : isDone
-        ? `${c.wordCount}/${c.wordCount} words · done`
-        : `0/${c.wordCount} words · queued`;
+        ? `${c.wordCount}/${c.wordCount} items · done`
+        : `0/${c.wordCount} items · queued`;
       ctx.fillText(st, p.x, p.y + 13);
     });
 

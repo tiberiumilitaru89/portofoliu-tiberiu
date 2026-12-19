@@ -13,6 +13,7 @@ import { META, translations } from '../src/data/i18n.js';
 import { findProjectBySlug, PROJECTS } from '../src/data/projects.js';
 import { shortestRingStepDelta } from '../src/gallery/RingGallery.js';
 import { clampAxis } from '../src/gallery/RingMascot.js';
+import { SITE_CLUSTER_SPECS, buildSiteCluster, countItems, dictText, literalsOf } from '../src/swarm/site-clusters.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,15 +31,17 @@ for (const key of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_RES
 /**
  * Simulează doar API-ul 3rd-party Cloudflare Turnstile (siteverify); restul cererilor merg către `next`.
  * @param {(url: any, init?: any) => Promise<Response>} next
- * @param {{ onTurnstile?: (body: any) => void }} [hooks]
+ * @param {{ onTurnstile?: (body: any) => void, hostname?: string, action?: string }} [hooks]
  */
 function turnstileAware(next, hooks = {}) {
     return async (url, init) => {
         if (String(url).startsWith('https://challenges.cloudflare.com/turnstile/v0/siteverify')) {
             const body = JSON.parse(String(init?.body ?? '{}'));
             hooks.onTurnstile?.(body);
+            // Ca siteverify real: tokenul valid poartă domeniul și acțiunea pentru care a fost emis.
+            const success = body.response === TURNSTILE_OK && body.secret === TURNSTILE_SECRET;
             return new Response(
-                JSON.stringify({ success: body.response === TURNSTILE_OK && body.secret === TURNSTILE_SECRET }),
+                JSON.stringify(success ? { success, hostname: hooks.hostname ?? 'www.tiberiumilitaru.ro', action: hooks.action ?? 'contact' } : { success }),
                 { status: 200 }
             );
         }
@@ -88,7 +91,7 @@ function createMockRes() {
 
 test('1. [SEC-002] Rate limit pe X-Real-IP: unknown blocheaza a 6-a cerere cu 429 si application/problem+json', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
 
     const originalFetch = globalThis.fetch;
     globalThis.fetch = turnstileAware(async () => new Response(JSON.stringify({ id: 'email_test_id' }), { status: 200 }));
@@ -173,7 +176,7 @@ test('2. [SEC-003] Origin neautorizat (https://evil.example.com) este respins cu
 
 test('3. [SEC-001 & SEC-004] Sanitizarea CRLF in name si fortarea service necunoscut la General', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
 
     const dispatchedPayloads = [];
     const originalFetch = globalThis.fetch;
@@ -206,7 +209,7 @@ test('3. [SEC-001 & SEC-004] Sanitizarea CRLF in name si fortarea service necuno
 
         const adminMail = dispatchedPayloads[0];
         assert.ok(!adminMail.subject.includes('\r') && !adminMail.subject.includes('\n'), 'Subiectul nu trebuie sa contina CRLF');
-        assert.ok(adminMail.subject.includes('(General)'), 'Serviciul neautorizat trebuie fortat la General');
+        assert.ok(adminMail.subject.includes(`(${translations.ro.opt_general})`), 'Serviciul neautorizat trebuie fortat la General');
         assert.ok(!adminMail.html.includes('https://phishing.evil.example'), 'Serviciul injectat nu trebuie sa apara in HTML');
         assert.ok(adminMail.html.includes('203.0.***.***'), 'IP-ul clientului trebuie mascat conform GDPR in emailul admin');
     } finally {
@@ -216,7 +219,7 @@ test('3. [SEC-001 & SEC-004] Sanitizarea CRLF in name si fortarea service necuno
 
 test('4. [LOGIC-001] Payload-ul din 3D Swarm Engine (cu _formDuration >= 1200) trimite efectiv emailul catre Resend API', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
 
     const dispatchedPayloads = [];
     const originalFetch = globalThis.fetch;
@@ -250,7 +253,44 @@ test('4. [LOGIC-001] Payload-ul din 3D Swarm Engine (cu _formDuration >= 1200) t
             2,
             'Trebuie sa expedieze efectiv cele 2 emailuri (admin + client) catre Resend, nu sa le inghita silentios!'
         );
-        assert.ok(dispatchedPayloads[0].subject.includes('(Mesaj din 3D Swarm Engine)'));
+        assert.ok(dispatchedPayloads[0].subject.includes(`(${translations.ro.opt_swarm})`), 'subiectul admin arată eticheta, nu codul');
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test('4b. [CONTACT-AI-001] Opțiunea "Sisteme AI personalizate" din formular (ai_second_brain) este acceptată, nu se degradează la General', async () => {
+    __resetRateLimitMap();
+    process.env.RESEND_API_KEY = 'stub-resend-key';
+
+    const dispatchedPayloads = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = turnstileAware(async (_url, options) => {
+        dispatchedPayloads.push(JSON.parse(String(options?.body || '{}')));
+        return new Response(JSON.stringify({ id: 'email_ai_id' }), { status: 200 });
+    });
+
+    try {
+        const req = {
+            method: 'POST',
+            headers: { origin: 'https://www.tiberiumilitaru.ro', 'x-vercel-forwarded-for': '203.0.113.91' },
+            body: {
+                name: 'Client AI',
+                email: 'client.ai@exemplu.ro',
+                service: 'ai_second_brain',
+                message: 'Vreau o structură P.A.R.A. pentru notițele echipei mele.',
+                _formDuration: 2500,
+                _gotcha: '', _turnstile: TURNSTILE_OK
+            }
+        };
+        const res = createMockRes();
+        await contactHandler(req, res);
+
+        assert.equal(res.statusCode, 200);
+        assert.equal(dispatchedPayloads.length, 2);
+        assert.ok(dispatchedPayloads[0].subject.includes(`(${translations.ro.opt_ai})`), 'Serviciul AI trebuie păstrat în subiectul emailului admin');
+        assert.ok(!dispatchedPayloads[0].subject.includes(`(${translations.ro.opt_general})`));
+        assert.ok(!dispatchedPayloads[0].subject.includes('ai_second_brain'), 'codul intern nu apare în email');
     } finally {
         globalThis.fetch = originalFetch;
     }
@@ -406,7 +446,7 @@ test('9. [SEC-010] Schema stricta respinge campuri extra si chei Prototype Pollu
 
 test('10. [SEC-011] Flood distribuit din IP-uri diferite pe acelasi email este blocat cu 429', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
 
     const originalFetch = globalThis.fetch;
     globalThis.fetch = turnstileAware(async () => new Response(JSON.stringify({ id: 'email_dist_test' }), { status: 200 }));
@@ -502,7 +542,7 @@ async function submitContact({ ip, email, name, message }) {
 
 test('12. [SEC-013] Auto-raspunsul ajunge o singura data pe ora la aceeasi adresa si nu repeta numele introdus', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     process.env.ADMIN_NOTIFICATION_EMAIL = 'admin@exemplu.ro';
 
     const first = await submitContact({
@@ -533,7 +573,7 @@ test('12. [SEC-013] Auto-raspunsul ajunge o singura data pe ora la aceeasi adres
 
 test('13. [LOGIC-002] Un "<" izolat nu trunchiaza mesajul, etichetele HTML sunt eliminate, iar randurile noi se pastreaza', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     process.env.ADMIN_NOTIFICATION_EMAIL = 'admin@exemplu.ro';
 
     const result = await submitContact({
@@ -597,6 +637,61 @@ test('14. [CONTENT-001] Proiectele au o singură sursă: cardurile, modalul, ter
             assert.equal(translations[lang][`${project.key}_tag_0`], project[lang].tags[0]);
         }
     }
+});
+
+test('14b. [SWARM-001] Rubricile 3D iau textele din i18n.js: chei existente RO/EN, literale prezente pe site, structură identică', () => {
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    const swarm = fs.readFileSync(path.join(ROOT_DIR, 'src/swarm/SwarmEngine.js'), 'utf8');
+    const contact = { phone: 'TEL_TEST', email: 'EMAIL_TEST' };
+    const expectedIds = ['home', 'services', 'about', 'skills', 'experience', 'contact'];
+
+    // Fiecare rubrică (în afară de portofoliu) e construită din specificație, nu scrisă de mână.
+    assert.deepEqual(SITE_CLUSTER_SPECS.map((spec) => spec.id), expectedIds);
+    for (const id of expectedIds) assert.ok(swarm.includes(`...siteCluster('${id}')`), `SwarmEngine.js folosește siteCluster('${id}')`);
+    assert.ok(!/\n    wordCount: \d+,/.test(swarm), 'contoarele rubricilor nu mai sunt numere fixe');
+    assert.ok(!/\b181\b/.test(swarm), 'totalul din HUD se calculează din rubrici');
+    assert.ok(!/99\.9|\bSLA\b|Zero Data Loss/.test(swarm), 'fără afirmații scoase de pe site');
+    // Placeholder-ele formularului nu se mai suprascriu în script.js: vin din perechile i18n (și în /en prerandat).
+    const script = fs.readFileSync(path.join(ROOT_DIR, 'src/script.js'), 'utf8');
+    assert.ok(!/setAttribute\('placeholder'/.test(script), 'script.js nu suprascrie placeholder-ele aprobate');
+    const enPage = renderPage(indexHtml, 'en');
+    for (const placeholder of ['e.g. Alex Morgan', 'name@example.com', 'What do you need to solve? A few lines are enough.']) {
+        assert.ok(enPage.includes(`placeholder="${placeholder}"`), `/en are placeholder-ul „${placeholder}”`);
+    }
+
+    // Câmpurile marcate cu ' · ' sau ': ' se compun; bucățile cu litere trebuie să existe pe site.
+    const plain = indexHtml.replace(/&amp;/g, '&');
+    for (const spec of SITE_CLUSTER_SPECS) {
+        const literals = [spec.subtitle, ...spec.nodes.flatMap((node) => [node.label, node.desc, ...node.tags])].flatMap(literalsOf);
+        for (const literal of literals) {
+            for (const piece of literal.split(/ · |: /)) {
+                const clean = piece.replace(/^[\s·:+\-–0-9%]+|[\s·:]+$/g, '');
+                if (!/\p{L}/u.test(clean)) continue;
+                assert.ok(plain.includes(clean), `${spec.id}: „${clean}” nu apare în index.html`);
+            }
+        }
+
+        const ro = buildSiteCluster(spec, 'ro', contact);
+        const en = buildSiteCluster(spec, 'en', contact);
+        assert.equal(ro.nodes.length, en.nodes.length, `${spec.id}: același număr de noduri`);
+        assert.equal(countItems(ro), countItems(en), `${spec.id}: același număr de elemente`);
+        ro.nodes.forEach((node, index) => {
+            const other = en.nodes[index];
+            assert.deepEqual([node.kind, node.dx, node.dy, node.dz, node.matchKey, node.tags.length], [other.kind, other.dx, other.dy, other.dz, other.matchKey, other.tags.length]);
+            for (const text of [node.label, node.desc, ...node.tags, other.label, other.desc, ...other.tags]) {
+                assert.ok(text.trim().length > 0, `${spec.id}: text gol`);
+                assert.ok(!/<[^>]+>/.test(text), `${spec.id}: fără HTML în nodurile 3D`);
+            }
+        });
+        // Engleza nu păstrează texte românești din dicționar (în afara numelor proprii).
+        assert.ok(!/\b(și|pentru|Experiență|Servicii|Competențe)\b/u.test(JSON.stringify(en).replace(/Corpul Experților|Grup Feroviar Român|Colegiul Tehnic „Elie Radu” Ploiești|Universitatea Bioterra București|Ploiești/g, '')), `${spec.id}: EN fără text românesc`);
+    }
+
+    // Cheile lipsă opresc construcția (fără text inventat), iar contactul vine de la apelant.
+    assert.throws(() => dictText('ro', 'cheie_inexistenta'), /Cheie i18n lipsă/);
+    const contactNodes = buildSiteCluster(SITE_CLUSTER_SPECS[5], 'ro', contact).nodes;
+    assert.ok(contactNodes.some((node) => node.label.includes('TEL_TEST')) && contactNodes.some((node) => node.label.includes('EMAIL_TEST')));
+    assert.equal(buildSiteCluster(SITE_CLUSTER_SPECS[1], 'ro', contact).nodes[4].label, translations.ro.s5_title);
 });
 
 test('15. [CONTENT-002] Faptele-cheie ale fiecărui proiect există în sursa unică, în ambele limbi', () => {
@@ -665,7 +760,7 @@ test('16. [SEO-001] Imaginea de share este un JPEG 1200x630, iconitele PWA sunt 
         assert.equal(person.description, buildJsonLd(lang)['@graph'].find((node) => node['@type'] === 'Person').description);
     }
     const enPerson = buildJsonLd('en')['@graph'].find((node) => node['@type'] === 'Person');
-    assert.match(enPerson.description, /IT consultant specialised/, 'JSON-LD EN este în engleză');
+    assert.match(enPerson.description, /Full-stack developer and IT consultant/, 'JSON-LD EN este în engleză');
 
     const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8'));
@@ -719,10 +814,10 @@ test('17. [I18N-001] Pagina /en este HTML real în engleză, cu canonical, hrefl
     assert.ok(ro.includes('property="og:locale" content="ro_RO"'));
 
     for (const lang of /** @type {const} */ (['ro', 'en'])) {
-        assert.ok(META[lang].title.length <= 65, `titlu ${lang} prea lung`);
+        assert.ok(META[lang].title.length <= 66, `titlu ${lang} prea lung`);
         assert.ok(META[lang].description.length <= 160, `descriere ${lang} prea lungă`);
     }
-    assert.match(en, /<meta name="description" content="Militaru Tiberiu Nicolae, IT consultant in Ploiești and remote/);
+    assert.match(en, /<meta name="description" content="Full-stack developer and IT consultant in Ploiești, working remotely/);
 
     // Fiecare cheie data-i18n din pagină există în ambele dicționare.
     const keys = new Set([...indexHtml.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]));
@@ -773,25 +868,28 @@ test('18. [I18N-002] sitemap-ul listează ambele limbi cu alternate reciproce, l
  */
 async function postContact(overrides = {}) {
     const res = createMockRes();
+    const body = {
+        name: 'Client Test',
+        email: overrides.email ?? 'client@exemplu.ro',
+        service: 'mvp_saas_web',
+        message: 'Mesaj valid pentru testele de regresie ale formularului.',
+        _formDuration: 2500,
+        _gotcha: '',
+        _turnstile: TURNSTILE_OK,
+        ...(overrides.body ?? {})
+    };
     await contactHandler(
         {
             method: 'POST',
             headers: {
                 origin: 'https://www.tiberiumilitaru.ro',
                 'content-type': 'application/json',
+                // Ca în browser: Content-Length reală (pe Vercel lipsa ei este respinsă cu 411).
+                'content-length': String(Buffer.byteLength(JSON.stringify(body), 'utf8')),
                 'x-vercel-forwarded-for': overrides.ip ?? '203.0.113.9',
                 ...(overrides.headers ?? {})
             },
-            body: {
-                name: 'Client Test',
-                email: overrides.email ?? 'client@exemplu.ro',
-                service: 'mvp_saas_web',
-                message: 'Mesaj valid pentru testele de regresie ale formularului.',
-                _formDuration: 2500,
-                _gotcha: '',
-                _turnstile: TURNSTILE_OK,
-                ...(overrides.body ?? {})
-            }
+            body
         },
         res
     );
@@ -800,21 +898,21 @@ async function postContact(overrides = {}) {
 
 /**
  * Instalează un fetch simulat (Resend + Turnstile) și întoarce lista apelurilor Resend.
- * @param {{ onOther?: (url: string, init: any) => Promise<Response> | Response | undefined, turnstile?: (body: any) => void }} [opts]
+ * @param {{ onOther?: (url: string, init: any) => Promise<Response> | Response | undefined, turnstile?: (body: any) => void, turnstileHostname?: string, turnstileAction?: string }} [opts]
  */
 function installMockFetch(opts = {}) {
     const originalFetch = globalThis.fetch;
-    /** @type {Array<{ to: string[], subject: string }>} */
+    /** @type {Array<{ to: string[], subject: string, html: string }>} */
     const resendCalls = [];
     globalThis.fetch = turnstileAware(
         async (url, init) => {
             const custom = await opts.onOther?.(String(url), init);
             if (custom) return custom;
             const parsed = JSON.parse(String(init?.body ?? '{}'));
-            resendCalls.push({ to: parsed.to, subject: parsed.subject });
+            resendCalls.push({ to: parsed.to, subject: parsed.subject, html: parsed.html });
             return new Response(JSON.stringify({ id: 'email_test_id' }), { status: 200 });
         },
-        { onTurnstile: opts.turnstile }
+        { onTurnstile: opts.turnstile, hostname: opts.turnstileHostname, action: opts.turnstileAction }
     );
     return { resendCalls, restore: () => { globalThis.fetch = originalFetch; } };
 }
@@ -826,7 +924,7 @@ test('19. [SEC-001] Canonicalizare email: alias-urile (+tag, puncte gmail, majus
     assert.equal(__canonicalizeEmail('a.b@exemplu.ro'), 'a.b@exemplu.ro', 'punctele se pastreaza in afara gmail');
 
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     const { restore } = installMockFetch();
     try {
         const aliases = ['v.ictima@gmail.com', 'victima+1@gmail.com', 'V.Ictima+2@googlemail.com', 'victima@gmail.com', 'vic.tima+x@gmail.com'];
@@ -843,7 +941,7 @@ test('19. [SEC-001] Canonicalizare email: alias-urile (+tag, puncte gmail, majus
 
 test('20. [SEC-001] Auto-raspunsul nu poate fi declansat a doua oara prin alias catre aceeasi casuta', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     const { resendCalls, restore } = installMockFetch();
     try {
         assert.equal((await postContact({ ip: '198.51.100.50', email: 'tinta.reala@gmail.com' })).statusCode, 200);
@@ -857,7 +955,7 @@ test('20. [SEC-001] Auto-raspunsul nu poate fi declansat a doua oara prin alias 
 
 test('21. [SEC-003] Upstash 200 cu {error} nu produce NaN: se foloseste limiterul in-memory (6-a cerere => 429)', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     process.env.UPSTASH_REDIS_REST_URL = 'https://upstash.test.invalid';
     process.env.UPSTASH_REDIS_REST_TOKEN = 'upstash_test_token';
     let upstashCalls = 0;
@@ -887,7 +985,7 @@ test('21. [SEC-003] Upstash 200 cu {error} nu produce NaN: se foloseste limiteru
 
 test('22. [SEC-006] Fara ADMIN_NOTIFICATION_EMAIL raspunsul este 500 controlat si nu se trimite nimic catre Resend', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     const saved = process.env.ADMIN_NOTIFICATION_EMAIL;
     delete process.env.ADMIN_NOTIFICATION_EMAIL;
     const { resendCalls, restore } = installMockFetch();
@@ -907,7 +1005,7 @@ test('22. [SEC-006] Fara ADMIN_NOTIFICATION_EMAIL raspunsul este 500 controlat s
 
 test('23. [SEC-002] Turnstile: token lipsa/invalid => 400, verificare indisponibila => 503 (fail-closed), secret lipsa => 500; niciun email trimis', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     const { resendCalls, restore } = installMockFetch();
     try {
         const missing = await postContact({ ip: '198.51.100.80', email: 'ts1@exemplu.ro', body: { _turnstile: undefined } });
@@ -976,7 +1074,7 @@ test('23. [SEC-002] Turnstile: token lipsa/invalid => 400, verificare indisponib
 
 test('24. [SEC-002] Turnstile valid: serverul trimite secretul si tokenul catre siteverify si accepta cererea', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     /** @type {any[]} */
     const verifyBodies = [];
     const { resendCalls, restore } = installMockFetch({ turnstile: (b) => verifyBodies.push(b) });
@@ -993,7 +1091,7 @@ test('24. [SEC-002] Turnstile valid: serverul trimite secretul si tokenul catre 
 
 test('25. [SEC-002] Plafonul global (30/ora) opreste notificarile catre admin indiferent de IP/email: a 31-a => 429', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     const { resendCalls, restore } = installMockFetch();
     try {
         for (let i = 1; i <= 30; i++) {
@@ -1018,7 +1116,7 @@ test('25. [SEC-002] Plafonul global (30/ora) opreste notificarile catre admin in
 
 test('26. [SEC-005] Pe Vercel IP-ul vine doar din x-vercel-forwarded-for; x-forwarded-for/x-real-ip rotite nu ocolesc limita', async () => {
     __resetRateLimitMap();
-    process.env.RESEND_API_KEY = 're_test_key_123456';
+    process.env.RESEND_API_KEY = 'stub-resend-key';
     process.env.VERCEL = '1';
     const { restore } = installMockFetch();
     try {

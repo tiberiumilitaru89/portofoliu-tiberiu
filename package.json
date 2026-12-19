@@ -1,7 +1,7 @@
 {
   "name": "portofoliu-tiberiu",
   "version": "1.0.0",
-  "description": "Site web de prezentare profesional, modern și bilingv (Română / Engleză), conceput pentru promovarea serviciilor de dezvoltare web, automatizări de procese, administrare baze de date (SQL), consiliere IT și mentenanță hardware & software la cerere.",
+  "description": "Portofoliul bilingv (RO/EN) al lui Militaru Tiberiu Nicolae: dezvoltator full-stack și consultant IT. Aplicații web, SaaS, CRM, baze de date SQL, automatizări și sisteme AI personalizate.",
   "main": "index.js",
   "type": "module",
   "engines": {
@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test tests/*.test.js",
+    "cv": "node build/cv/make-cv.mjs",
     "gatekeeper": "eslint . --max-warnings=0 && npm test && vite build && npm audit --omit=dev --audit-level=high",
     "preview": "vite preview"
   },

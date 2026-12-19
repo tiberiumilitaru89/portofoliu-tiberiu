@@ -1103,6 +1103,39 @@ img {
     flex-grow: 1;
 }
 
+/* Cardul 5 (Sisteme AI personalizate): rând separat, pe toată lățimea gridului */
+.service-card-wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+}
+.service-card-wide .service-icon-box {
+    margin-bottom: 0;
+    flex-shrink: 0;
+}
+.service-card-wide-body {
+    flex: 1;
+    min-width: 0;
+}
+.service-card-wide .service-card-title {
+    margin-bottom: 8px;
+}
+.service-card-wide .service-card-desc {
+    margin-bottom: 0;
+    max-width: 70ch;
+}
+@media (max-width: 640px) {
+    .service-card-wide {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+    .service-card-wide .service-icon-box {
+        margin-bottom: 4px;
+    }
+}
+
 .service-points {
     list-style: none;
     display: flex;
